@@ -1,0 +1,446 @@
+TY  - GEN
+TI  - NaviEdu: Dual-Path Knowledge Tracing for Detecting Knowledge Shifts and Driving Targeted Interventions
+UR  - https://dl.acm.org/doi/full/10.1145/3742413.3789183
+DO  - 10.1145/3742413.3789183
+N1  - Located record: IUI 2026. Neural/graph inference connected to structured LLM feedback and interventions.
+N1  - Consequence noted in source: direct comparison for KT-to-feedback architecture; predictive gains are not automatically learning gains.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Thinking-KT
+UR  - https://arxiv.org/html/2601.01708
+N1  - Located record: Lee et al., 2026 preprint. Unified prediction, feedback and recommendation using a reasoning model.
+N1  - Consequence: contrast task separation with joint generation; do not assume separation is empirically superior.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Tutor CoPilot
+UR  - https://arxiv.org/abs/2410.03017
+N1  - Located record: Wang et al., original 2024 preprint with later revision. Human-AI support for live tutors; randomized study.
+N1  - Consequence: human involvement is not new; use a version-specific citation for numerical results.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Generating In-Context, Personalized Feedback for Intelligent Tutors with Large Language Models
+UR  - https://doi.org/10.1007/s40593-025-00505-6
+DO  - 10.1007/s40593-025-00505-6
+N1  - Located record: Reddig, Arora and MacLellan, IJAIED 2025. Error diagnosis and corrective feedback in algebra ITS tasks.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Understanding Teacher Revisions of Large Language Model-Generated Feedback
+UR  - https://doi.org/10.1007/978-3-032-29763-1_5
+DO  - 10.1007/978-3-032-29763-1_5
+N1  - Located record: Borchers et al., AIED 2026. Studies actual teacher edits.
+N1  - Alternate link (preprint): https://arxiv.org/abs/2603.27806
+N1  - arXiv preprint and published chapter DOI merged into one record; UR uses published DOI.
+N1  - Consequence: editing/approval alone is not a contribution; acceptance is not proof of correctness.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Improving Generative AI Student Feedback: Direct Preference Optimization with Teachers in the Loop
+UR  - https://zenodo.org/records/15870266
+N1  - Located record: Woodrow et al., EDM 2025. Teacher preference collection and masked expert comparison. Zenodo record; no DOI parsed from source link.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - How to Make Computer-Based Feedback More Productive: The Power of Erroneous Solutions
+UR  - https://journals.sagepub.com/doi/10.1177/07356331241247592
+DO  - 10.1177/07356331241247592
+N1  - Located record: Wang et al., JECR 2024. Correct and erroneous solutions matched to the student's initial answer.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Stepwise Verification and Remediation of Student Reasoning Errors with Large Language Model Tutors
+UR  - https://aclanthology.org/2024.emnlp-main.478/
+N1  - Located record: Daheim et al., EMNLP 2024. Verification-grounded response generation using annotated student reasoning.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - On Assessing the Faithfulness of LLM-generated Feedback on Student Assignments
+UR  - https://www.educationaldatamining.org/edm2024/proceedings/2024.EDM-short-papers.49/
+N1  - Located record: Jia et al., EDM 2024 (not 2025). Hallucinations in feedback on project reports.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - When LLMs Hallucinate
+UR  - https://dl.acm.org/doi/10.1145/3698205.3729555
+DO  - 10.1145/3698205.3729555
+N1  - Located record: Steinbach et al., L@S 2025. Erroneous math feedback, perceived accuracy, usefulness, confusion and learning.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Closest comparisons and their implications
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - A Self-Attentive Model for Knowledge Tracing
+UR  - https://arxiv.org/abs/1907.06837
+N1  - Pandey and Karypis, 2019. Foundational attention-based KT (SAKT).
+N1  - Alternate link (ERIC index of EDM record): https://eric.ed.gov/?id=ED599186
+N1  - arXiv and ERIC links merged into one record.
+N1  - Caution: does not establish that a custom causal transformer beats RNN/BKT baselines in this deployment.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - The five papers supplied in the conversation
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Enhancing Knowledge Tracing with Concept Map and Response Disentanglement
+UR  - https://doi.org/10.1016/j.knosys.2024.112346
+DO  - 10.1016/j.knosys.2024.112346
+N1  - Park, Lee and Park, 2024. Knowledge-Based Systems.
+N1  - Alternate link (preprint): https://arxiv.org/abs/2408.12996
+N1  - arXiv preprint and published DOI merged into one record; UR uses published DOI.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - The five papers supplied in the conversation
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Cognitive Structure Generation: From Educational Priors to Policy Optimization
+UR  - https://arxiv.org/abs/2508.12647
+N1  - Gu et al., 2025 preprint. Diffusion-based cognitive-structure generation with RL optimization.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - The five papers supplied in the conversation
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Exploiting Generative AI to Scale up Intelligent Tutoring Systems
+UR  - https://drops.dagstuhl.de/entities/document/10.4230/OASIcs.ICPEC.2026.2
+DO  - 10.4230/OASIcs.ICPEC.2026.2
+N1  - Ferreira and Leal, 2026. ICPEC proceedings paper (Dagstuhl OASIcs) about Agni/programming, concept extraction and contextual feedback.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - The five papers supplied in the conversation
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - A Systematic Review of Knowledge Tracing and Large Language Models in Education
+UR  - https://arxiv.org/abs/2412.09248
+N1  - Cho et al., 2024 preprint. Landscape source.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - The five papers supplied in the conversation
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - MathEDU, EACL 2026
+UR  - https://aclanthology.org/2026.eacl-long.132/
+N1  - Student solution processes and teacher feedback.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - ScaffoldLM, ACL 2026
+UR  - https://aclanthology.org/2026.acl-long.325/
+N1  - Li et al.; planning and assessment-driven memory for multi-turn tutoring.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Li et al., JLA 2025
+UR  - https://learning-analytics.info/index.php/JLA/article/view/8557
+N1  - Option-tracing precedent; distinct paper split from An et al. AAAI 2022 row.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - An et al., AAAI 2022
+UR  - https://ojs.aaai.org/index.php/AAAI/article/view/20364
+N1  - Option-tracing precedent; distinct paper split from Li et al. JLA 2025 row.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - LLMKT, LAK 2025
+UR  - https://dl.acm.org/doi/full/10.1145/3706468.3706501
+DO  - 10.1145/3706468.3706501
+N1  - Scarlatos, Baker and Lan; LLM-assisted dialogue annotation and KT.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Knowing When to Defer, PMLR 2026
+UR  - https://proceedings.mlr.press/v339/mitton26a.html
+N1  - Mitton et al.; selective prediction.
+N1  - The older title at arXiv:2509.21514 is a version of this work, not a second independent paper.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - UKT, AAAI 2025
+UR  - https://ojs.aaai.org/index.php/AAAI/article/view/35007
+N1  - Uncertainty-aware representation.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - ExRec, NeurIPS 2025
+UR  - https://proceedings.neurips.cc/paper_files/paper/2025/hash/13707aad517ddd6c09ea02e0f55e1e7a-Abstract-Conference.html
+N1  - KT-guided exercise recommendation with semantic content and RL.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Receding-horizon content sequencing, ECC 2022
+UR  - https://doi.org/10.23919/ECC55457.2022.9838017
+DO  - 10.23919/ECC55457.2022.9838017
+N1  - Model-based sequencing background.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Masked Deep Q-Recommender
+UR  - https://arxiv.org/abs/2112.10125
+N1  - Chung et al., 2021 preprint; simulator-dependent recommendation evaluation.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Finding and fixing errors in worked examples, 2007
+UR  - https://doi.org/10.1016/j.learninstruc.2007.09.008
+DO  - 10.1016/j.learninstruc.2007.09.008
+N1  - Author is Cornelia S. Grosse (German spelling uses sharp s), not Grobe. Prior-knowledge interaction is context-dependent.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Pardos and Bhandari, 2023
+UR  - https://arxiv.org/abs/2302.06871
+N1  - Algebra hint study using an early ChatGPT model.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Chen, Mitrovic and Mathews, IEEE TLT
+UR  - https://doi.org/10.1109/TLT.2019.2896080
+DO  - 10.1109/TLT.2019.2896080
+N1  - Online publication 2019, issue publication 2020. Adaptive activity selection.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Simulated Students in Tutoring Dialogues, ACL 2026
+UR  - https://aclanthology.org/2026.acl-long.1960/
+N1  - Scarlatos et al.; simulator fidelity limitations.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - VisTA, AVI 2024
+UR  - https://doi.org/10.1145/3656650.3656667
+DO  - 10.1145/3656650.3656667
+N1  - Teacher dashboard/design-study precedent; distinct paper split from Tutti row.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Tutti, EC-TEL 2022
+UR  - https://doi.org/10.1007/978-3-031-16290-9_2
+DO  - 10.1007/978-3-031-16290-9_2
+N1  - Teacher dashboard/design-study precedent; distinct paper split from VisTA row.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - ViLLE platform, 2018
+UR  - https://doi.org/10.1007/s10639-017-9659-1
+DO  - 10.1007/s10639-017-9659-1
+N1  - Platform and feedback context; first of three distinct ViLLE sources in one table row.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Business mathematics feedback, 2016
+UR  - https://doi.org/10.1177/0047239515625887
+DO  - 10.1177/0047239515625887
+N1  - Platform and feedback context; second of three distinct ViLLE sources.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - First-grade mathematics, 2014
+UR  - https://doi.org/10.1145/2674683.2674685
+DO  - 10.1145/2674683.2674685
+N1  - Platform and feedback context; third of three distinct ViLLE sources.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Worden et al., L@S 2026
+UR  - https://dl.acm.org/doi/10.1145/3774398.3811594
+DO  - 10.1145/3774398.3811594
+N1  - Complete author list differs across returned records; reconcile against publisher PDF before exporting BibTeX.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Other located records from the saved list
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - ParaStudent
+UR  - https://aclanthology.org/2026.emnlp-main.2488/
+N1  - Secondary lead, not a pillar of the argument.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - StudentSim
+UR  - https://arxiv.org/abs/2609.01591
+N1  - Secondary lead.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - DAS2
+UR  - https://arxiv.org/abs/2609.12331
+N1  - Secondary lead.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - SEFL
+UR  - https://arxiv.org/abs/2502.12927
+N1  - Secondary lead.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - RAG-CoVe
+UR  - https://dl.acm.org/doi/full/10.1145/3816713.3818221
+DO  - 10.1145/3816713.3818221
+N1  - Secondary lead.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - reliable SRL scaffolding
+UR  - https://doi.org/10.1016/j.compedu.2025.105448
+DO  - 10.1016/j.compedu.2025.105448
+N1  - Secondary lead.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - StatusKT
+UR  - https://aclanthology.org/2026.findings-acl.961/
+N1  - Secondary lead.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - MEGA
+UR  - https://doi.org/10.1109/MSP.2025.3590807
+DO  - 10.1109/MSP.2025.3590807
+N1  - Secondary lead.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - Barbieri and Booth
+UR  - https://eric.ed.gov/?id=ED566951
+N1  - Secondary lead; ERIC record ED566951.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - ELEC
+TI  - Learning from Learners workshop
+UR  - https://www.colorado.edu/lab/shine/publications
+N1  - Website lead, NOT a paper. Publications page of the SHINE lab; listed as a secondary lead only.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
+TY  - GEN
+TI  - teacher-vetted EFL feedback
+UR  - https://ijhit.info/index.php/ijhit/article/view/118
+N1  - Secondary lead.
+N1  - Metadata incomplete; title may be abbreviated. Verify against publisher or repository record before citing.
+KW  - Additional secondary leads
+KW  - needs-metadata-verification
+ER  - 
+
