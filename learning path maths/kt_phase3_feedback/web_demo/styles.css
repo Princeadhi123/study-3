@@ -384,7 +384,7 @@ details.raw.ui-disclosure[data-disclosure-key="feedback-research"] > summary { f
 .metric-label { font-size: .75rem; font-weight: 600; color: var(--muted); }
 .metric-value { font-size: 2.15rem; font-weight: 600; letter-spacing: -.06em; font-variant-numeric: tabular-nums; line-height: 1.4; }
 .metric-card .meta { font-size: .65rem; }
-.library-controls { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: .8rem; padding: 1rem; border: 1px solid var(--line); background: #fff; border-radius: 10px; margin-bottom: 1.2rem; }
+.library-controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; padding: 1rem; border: 1px solid var(--line); background: #fff; border-radius: 10px; margin-bottom: 1.2rem; }
 .control-field { display: flex; flex-direction: column; gap: .4rem; font-size: .74rem; min-width: 0; }
 .control-field > span { color: var(--muted); }
 .control-field input, .control-field select { font-size: .82rem; font-weight: 400; }
@@ -392,8 +392,15 @@ details.raw.ui-disclosure[data-disclosure-key="feedback-research"] > summary { f
 .scenario-browser { min-width: 0; }
 .scenario-list { display: grid; gap: .6rem; max-height: 76vh; overflow: auto; padding: 2px 5px 4px 2px; }
 .scenario-row { display: grid; gap: .35rem; width: 100%; text-align: left; background: #fff; padding: 1rem; font-weight: 400; }
-.scenario-row .label { font-weight: 600; font-size: .85rem; overflow-wrap: anywhere; text-transform: capitalize; }
+.scenario-row .label { font-weight: 600; font-size: .85rem; overflow-wrap: anywhere; }
 .case-tag { font-size: .65rem; color: var(--verdigris); }
+.scenario-bands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.scenario-bands button { display: grid; gap: .15rem; text-align: left; }
+.scenario-bands button[aria-pressed="true"] { background: var(--wash); border-color: var(--verdigris); box-shadow: inset 3px 0 var(--verdigris); }
+.scenario-browser-actions { margin: .5rem 0 1rem; }
+.scenario-review-guide { margin: 0 0 1rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 8px; }
+.scenario-review-guide summary { cursor: pointer; font-weight: 600; }
+.scenario-review-guide p { margin: .5rem 0 0; overflow-wrap: anywhere; }
 .scenario-detail { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 1.5rem; min-width: 0; }
 .scenario-detail .tabpane { padding: 1rem; }
 .replay-toolbar { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; margin: .8rem 0 1rem; }

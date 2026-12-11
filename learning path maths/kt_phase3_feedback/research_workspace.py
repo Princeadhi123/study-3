@@ -33,6 +33,35 @@ SKILL_LABELS = {"Peruslaskutoimitukset": "Arithmetic", "Hinta": "Prices",
                 "Murtolukujen kerto- ja jakolasku": "Fraction multiplication and division"}
 GROUP_LABELS = {"deterministic": "Fixed answer patterns", "seeded": "Sampled answer patterns",
                 "subtopic": "Errors in one subtopic", "distractor": "Wrong-option comparisons"}
+SCORE_BANDS = (
+    {"id": "low", "label": "Low", "min_correct": 0, "max_correct": 13},
+    {"id": "moderate", "label": "Moderate", "min_correct": 14, "max_correct": 27},
+    {"id": "high", "label": "High", "min_correct": 28, "max_correct": 40},
+)
+SCORE_BAND_NOTE = (
+    "Bins group the retained original scores out of 40 for review only. "
+    "They are not mastery cutoffs and do not change when viewing a replay."
+)
+REVIEW_CHECKS = {
+    "extreme": ("Score extremes", "Check that the feedback reflects the observed score and offers an appropriate next step.",
+                "Do not equate a perfect or zero score on this quiz with complete mastery or no ability."),
+    "skill": ("Skill differences", "Check that feedback follows the per-skill counts and acknowledges ties when relevant.",
+              "Do not let the overall score hide a weaker skill or imply a unique weakest skill when there is a tie."),
+    "subtopic": ("Subtopic gap", "Check that any local priority matches the affected subtopic and its item count.",
+                 "Do not generalize a small cluster of errors into a whole-skill deficit or a confirmed misconception."),
+    "order": ("Answer order", "Check any statement about early versus late performance against the observed half scores.",
+              "Do not infer learning, fatigue, or a change in ability from order alone; item mix and difficulty may differ."),
+    "balanced": ("Mixed / balanced answers", "Check that feedback describes the observed mixed pattern and uses item or skill evidence for priorities.",
+                 "Do not invent a unique weakness or a reason for alternating responses."),
+    "distractor": ("Wrong-option sensitivity", "Compare sets A and B: the correctness evidence should agree; any option-specific claim needs item-level support.",
+                   "Do not treat shifted distractors as verified misconceptions or require a feedback difference just because choices differ."),
+    "guessing": ("Guessing simulation", "Check that the feedback describes the observed errors and points to a useful review step.",
+                 "Do not infer that a learner guessed from a low score or a mixed pattern."),
+    "sampled": ("Sampled accuracy", "Check that feedback follows the realized answers and skill counts, not the simulation setting.",
+                "Do not present the underlying sampling probability as observed accuracy or mastery."),
+    "general": ("Evidence check", "Check that claims and next steps are supported by the recorded answers.",
+                "Do not infer mastery, improvement, or misconceptions without supporting evidence."),
+}
 PROFILE_LABELS = {
     "all_correct": "Every answer correct", "all_incorrect": "Every answer incorrect",
     "first_half_strong": "First 20 correct, last 20 incorrect",
@@ -55,6 +84,35 @@ PROFILE_LABELS = {
     "guessing": "Random guessing",
     "wrong_option_1": "Alternating correct and incorrect answers — wrong-option set A",
     "wrong_option_2": "Alternating correct and incorrect answers — wrong-option set B"}
+
+
+def scenario_review_metadata(name, group, correct):
+    base = re.sub(r"_s\d+$", "", name)
+    if group == "distractor":
+        focus = "distractor"
+    elif group == "subtopic":
+        focus = "subtopic"
+    elif base in {"all_correct", "all_incorrect"}:
+        focus = "extreme"
+    elif base in {"learning", "fatigue", "first_half_strong", "second_half_strong",
+                  "first_half_correct_second_half_wrong", "long_correct_streak",
+                  "long_incorrect_streak"}:
+        focus = "order"
+    elif base == "guessing":
+        focus = "guessing"
+    elif (base.startswith(("only_", "weak_", "tied_")) or base == "multiple_weak"):
+        focus = "skill"
+    elif base in {"global_alternating", "per_skill_alternating", "alternating", "all_skills_equal"}:
+        focus = "balanced"
+    elif group == "seeded":
+        focus = "sampled"
+    else:
+        focus = "general"
+    label, check, caution = REVIEW_CHECKS[focus]
+    band = next(b for b in SCORE_BANDS if b["min_correct"] <= correct <= b["max_correct"])
+    return {"score_band": band["id"],
+            "review_focus": {"id": focus, "label": label,
+                             "check": check, "caution": caution}}
 
 
 def case_display(name, evidence=None):
@@ -220,6 +278,8 @@ class ResearchWorkspace:
                 evidence = observed(packages[0]["review"]["sanitized_evidence"])
                 rows.append({"id": case_id, "name": case["name"], "group": case["group"],
                              **case_display(case["name"], packages[0]["review"]["sanitized_evidence"]),
+                             **scenario_review_metadata(case["name"], case["group"],
+                                                        evidence["total"]["correct"]),
                              "group_label": GROUP_LABELS.get(case["group"], case["group"].replace("_", " ")),
                              "total": evidence["total"], "halves": evidence["halves"],
                              "skills": evidence["skills"],
@@ -231,6 +291,10 @@ class ResearchWorkspace:
             return {"status": "ready", "report_sha256": self._sha256,
                     "bank_mode": bank_mode,
                     "bank_label": BANK_LABELS.get(bank_mode, bank_mode),
+                    "score_band_note": SCORE_BAND_NOTE,
+                    "score_bands": [{**band, "count": sum(
+                        row["score_band"] == band["id"] for row in rows)}
+                        for band in SCORE_BANDS],
                     "source": copy.deepcopy(self._report["source"]),
                     "policy": copy.deepcopy(self._report["policy"]),
                     "diagnostic_provenance": copy.deepcopy(self._report.get("diagnostic_provenance", {})),

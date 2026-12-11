@@ -1,5 +1,35 @@
 "use strict";
 
+function exportScenarioCatalog(library, rows) {
+  if (!rows.length) return;
+  const headers = ["report_sha256", "bank_mode", "case_id", "case_key", "case_name", "scenario_group",
+    "review_focus", "original_correct", "original_items", "score_bin", "first_half_correct",
+    "first_half_items", "second_half_correct", "second_half_items", "selection_differences",
+    ...Array.from({length: 4}, (_, i) => [`skill_${i + 1}_name`,
+      `skill_${i + 1}_correct`, `skill_${i + 1}_items`]).flat(), "check", "avoid"];
+  const records = rows.map((row) => [library.report_sha256, library.bank_mode, row.id, row.name,
+    row.display_name, row.group, row.review_focus.label, row.total.correct, row.total.out_of,
+    row.score_band, ...row.halves.flatMap((half) => [half.correct, half.out_of]),
+    row.selection_differences, ...row.skills.flatMap((skill) => [
+      englishSkillName(skill.skill_name), skill.correct, skill.out_of]),
+    row.review_focus.check, row.review_focus.caution]);
+  const cell = (value) => {
+    if (typeof value === "number") return String(value);
+    const text = String(value ?? "");
+    const safe = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text) ? `'${text}` : text;
+    return `"${safe.replaceAll('"', '""')}"`;
+  };
+  const csv = [headers, ...records].map((record) => record.map(cell).join(",")).join("\r\n");
+  const href = URL.createObjectURL(new Blob(["\uFEFF", csv, "\r\n"], {type: "text/csv;charset=utf-8"}));
+  const link = el("a");
+  link.href = href;
+  link.download = `scenario-catalog-${library.report_sha256.slice(0, 12)}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
 function initResearchWorkspace({mountDetail, getConfig}) {
   const nav = document.querySelector(".workspace-nav");
   if (nav.dataset.ready) return;
@@ -13,6 +43,7 @@ function initResearchWorkspace({mountDetail, getConfig}) {
   let runs = [], filteredIds = [], selectedRun = "", scenarioView = null;
   let viewHost = null, versionPicker = null, caseNotice = null, replaySelected = null;
   let runRequest = false, runTimer = null, latestRunPayload = "", displayedVersion = "";
+  let syncScenarioSelection = () => {}, renderScenarioGuide = () => {};
   try { exposed = sessionStorage.getItem("replay-exposure") === "yes"; } catch (err) {}
   const libraryPane = $("#library-pane");
   const comparisonPane = $("#comparison-pane");
@@ -227,8 +258,37 @@ function initResearchWorkspace({mountDetail, getConfig}) {
     const replayFiltered = button("", () => confirmReplay(filteredIds));
     replayFiltered.id = "replay-filtered";
     controls.append(field("Find a case", search), field("Scenario group", group),
-      field("Selection comparison", difference), field("Sort by", order),
-      field("Matching cases", replayFiltered));
+      field("Selection comparison", difference), field("Sort by", order));
+    const bandById = new Map(library.score_bands.map((band) => [band.id, band]));
+    const scenarioById = new Map(library.scenarios.map((row) => [row.id, row]));
+    let activeBand = "";
+    const bands = el("div", null, "scenario-bands");
+    bands.setAttribute("role", "group");
+    bands.setAttribute("aria-label", "Observed score bin");
+    const bandButtons = [["", "All", library.scenarios.length], ...library.score_bands.map(
+      (band) => [band.id, band.label, band.count, `${band.min_correct}-${band.max_correct}/40`])]
+      .map(([id, label, total, range]) => {
+        const node = button("", () => { activeBand = id; renderCases(true); }, "ghost small");
+        node.dataset.scoreBand = id;
+        node.append(el("span", `${label} (${total})`));
+        if (range) node.append(el("span", range, "meta small"));
+        bands.append(node);
+        return node;
+      });
+    const focusOptions = new Map(library.scenarios.map((row) => [row.review_focus.id, row.review_focus.label]));
+    const focus = select([["", "All review goals"], ...[...focusOptions].sort((a, b) => a[1].localeCompare(b[1]))]);
+    focus.id = "scenario-review-focus";
+    controls.append(field("Review goal", focus));
+    const reset = button("Reset filters", () => {
+      search.value = group.value = difference.value = focus.value = activeBand = "";
+      order.value = "name";
+      renderCases(true);
+    }, "ghost small");
+    const exportCases = button("Export matching cases (CSV)", () => exportScenarioCatalog(
+      library, filteredIds.map((id) => scenarioById.get(id))), "ghost small");
+    exportCases.id = "scenario-export-csv";
+    const actions = el("div", null, "replay-toolbar scenario-browser-actions");
+    actions.append(replayFiltered, exportCases, reset);
     const layout = el("div", null, "library-layout");
     const side = el("div", null, "scenario-browser");
     const count = el("p", null, "meta small"); count.setAttribute("role", "status");
@@ -249,44 +309,80 @@ function initResearchWorkspace({mountDetail, getConfig}) {
     versionBar.append(field("Result version", versionPicker), replaySelected);
     caseNotice = el("p", "Select a scenario from the list.", "boundary-note");
     caseNotice.setAttribute("role", "status");
+    const guide = el("details", null, "scenario-review-guide");
+    guide.hidden = true;
+    let guideCase = "";
+    renderScenarioGuide = (id) => {
+      if (id === guideCase) return;
+      const row = scenarioById.get(id);
+      guideCase = id;
+      guide.hidden = !row;
+      guide.open = false;
+      if (!row) return;
+      guide.replaceChildren(el("summary", `Evaluator checklist: ${row.review_focus.label}`),
+        el("p", `Case key: ${row.name}`, "meta small"),
+        el("p", `Check: ${row.review_focus.check}`),
+        el("p", `Avoid: ${row.review_focus.caution}`));
+    };
     viewHost = el("div");
-    detail.append(versionBar, caseNotice, viewHost);
+    detail.append(versionBar, caseNotice, guide, viewHost);
     scenarioView = mountDetail(viewHost, {refresh: () => loadCase(chosen),
       getConfig});
-    side.append(count, list); layout.append(side, detail);
+    side.append(bands, count, list); layout.append(side, detail);
     const browse = DemoUI.section("Browse scenarios",
       "Inspect a retained original or a replay result. Scenario evidence stays read-only.");
-    browse.append(controls, layout);
+    browse.append(controls, el("p", library.score_band_note, "meta small"), actions, layout);
     libraryPane.append(browse);
-    function renderCases() {
+    const syncSelection = () => {
+      list.querySelectorAll(".scenario-row").forEach((node) => {
+        const active = node.dataset.caseId === chosen;
+        node.classList.toggle("active", active);
+        node.setAttribute("aria-pressed", String(active));
+      });
+      count.textContent = `${filteredIds.length} of ${library.scenarios.length} scenarios` +
+        (chosen && !filteredIds.includes(chosen) ? " (open case is outside these filters)" : "");
+    };
+    syncScenarioSelection = syncSelection;
+    function renderCases(resetScroll = false) {
       const query = search.value.trim().toLowerCase();
       const rows = library.scenarios.filter((row) =>
+        (!activeBand || row.score_band === activeBand) &&
+        (!focus.value || row.review_focus.id === focus.value) &&
         (!group.value || row.group === group.value) &&
         (!difference.value || (difference.value === "different") === (row.selection_differences > 0)) &&
-        `${row.display_name} ${row.description} ${row.name} ${row.skills.map((s) => englishSkillName(s.skill_name)).join(" ")}`.toLowerCase().includes(query));
+        `${row.display_name} ${row.description} ${row.name} ${row.skills.map((s) => englishSkillName(s.skill_name)).join(" ")} ${row.id} ${row.review_focus.label}`.toLowerCase().includes(query));
       rows.sort((a, b) => order.value === "name" ? a.display_name.localeCompare(b.display_name) :
         (order.value === "low" ? 1 : -1) * (a.total.correct - b.total.correct) || a.name.localeCompare(b.name));
       filteredIds = rows.map((row) => row.id);
       replayFiltered.textContent = `Replay ${rows.length} matching scenario` +
         (rows.length === 1 ? "" : "s");
       replayFiltered.disabled = !rows.length;
-      count.textContent = `${rows.length} of ${library.scenarios.length} scenarios`;
-      const scrollTop = list.scrollTop;
+      exportCases.disabled = !rows.length;
+      bandButtons.forEach((node) => {
+        const active = node.dataset.scoreBand === activeBand;
+        node.setAttribute("aria-pressed", String(active));
+      });
+      const scrollTop = resetScroll ? 0 : list.scrollTop;
       list.replaceChildren();
       if (!rows.length) list.append(notice("No cases match. Try a broader search or clear the filters."));
       rows.forEach((row) => {
-        const item = button("", () => { chosen = row.id; renderCases(); updateVersions(); loadCase(row.id); }, "scenario-row");
-        item.classList.toggle("active", chosen === row.id);
-        item.setAttribute("aria-pressed", String(chosen === row.id));
+        const item = button("", () => {
+          chosen = row.id;
+          syncSelection();
+          updateVersions();
+          loadCase(row.id);
+        }, "scenario-row");
         item.dataset.caseId = row.id;
         item.title = row.description;
         item.append(el("span", row.display_name, "label"),
-          el("span", `Original scenario: ${row.total.correct}/${row.total.out_of} correct · ${row.group_label}`, "meta small"));
+          el("span", `Original scenario: ${row.total.correct}/${row.total.out_of} correct · ${row.group_label}`, "meta small"),
+          el("span", `${bandById.get(row.score_band).label} score bin | ${row.review_focus.label}`, "case-tag"));
         list.append(item);
       });
+      syncSelection();
       list.scrollTop = scrollTop;
     }
-    [search, group, difference, order].forEach((node) => node.addEventListener("input", renderCases));
+    [search, group, difference, order, focus].forEach((node) => node.addEventListener("input", () => renderCases(true)));
     renderCases();
   }
 
@@ -308,6 +404,7 @@ function initResearchWorkspace({mountDetail, getConfig}) {
 
   async function loadCase(id) {
     if (!id || !scenarioView) return;
+    renderScenarioGuide(id);
     const request = ++caseRequest;
     const version = selectedRun;
     const contextKey = `${id}|${version}`;
@@ -422,10 +519,7 @@ function initResearchWorkspace({mountDetail, getConfig}) {
         const item = button("", () => {
           chosen = row.scenario_id; selectedRun = run.id;
           updateVersions(); loadCase(chosen);
-          libraryPane.querySelectorAll(".scenario-row").forEach((node) => {
-            const active = node.dataset.caseId === chosen;
-            node.classList.toggle("active", active); node.setAttribute("aria-pressed", String(active));
-          });
+          syncScenarioSelection();
         }, "run-case");
         const warnings = row.diagnostics && Object.values(row.diagnostics).some((s) => s !== "ready");
         item.append(el("span", row.display_name), el("span", `${statusLabel(row.status)}${warnings ? " · diagnostics unavailable" : ""}${row.provider_status === "fallback" ? " · baseline fallback" : ""}`, "meta small"));

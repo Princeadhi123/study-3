@@ -1,6 +1,8 @@
 import base64
 import contextlib
 import copy
+import csv
+import hashlib
 import io
 import json
 import os
@@ -342,6 +344,63 @@ class ResearchBrowserTests(unittest.TestCase):
         b.wait("!document.querySelector('#teacher-app').hidden")
         b.js("document.querySelector('[data-workspace=library]').click()")
         b.wait("document.querySelectorAll('.scenario-row').length === 54")
+        b.js("document.querySelector('button[data-score-band=low]').click()")
+        scores = b.js("[...document.querySelectorAll('.scenario-row .meta')]"
+                      ".map((n) => Number(n.textContent.match(/Original scenario: (\\d+)\\//)[1]))")
+        self.assertGreater(len(scores), 0)
+        self.assertLess(len(scores), 54)
+        self.assertTrue(all(0 <= score <= 13 for score in scores))
+        self.assertIn(f"{len(scores)} matching scenario", b.js(
+            "document.querySelector('#replay-filtered').textContent"))
+        exported = b.js("""
+(async () => {
+  const createObjectURL = URL.createObjectURL;
+  const click = HTMLAnchorElement.prototype.click;
+  let blob = null;
+  let name = "";
+  try {
+    URL.createObjectURL = (value) => { blob = value; return "blob:scenario-export"; };
+    HTMLAnchorElement.prototype.click = function () { name = this.download; };
+    document.querySelector("#scenario-export-csv").click();
+    return {text: await blob.text(), name};
+  } finally {
+    URL.createObjectURL = createObjectURL;
+    HTMLAnchorElement.prototype.click = click;
+  }
+})()
+""")
+        report_hash = hashlib.sha256(report.read_bytes()).hexdigest()
+        reader = csv.DictReader(io.StringIO(exported["text"].removeprefix("\ufeff")))
+        rows = list(reader)
+        self.assertEqual(len(rows), len(scores))
+        self.assertEqual([int(row["original_correct"]) for row in rows], scores)
+        self.assertTrue(all(row["report_sha256"] == report_hash for row in rows))
+        self.assertEqual(exported["name"], f"scenario-catalog-{report_hash[:12]}.csv")
+        self.assertTrue(all(row["skill_4_name"] and int(row["skill_4_items"]) == 10 for row in rows))
+        for header in ("case_key", "skill_4_items", "check", "avoid"):
+            self.assertIn(header, reader.fieldnames)
+        self.assertFalse(any("draft" in header.lower() for header in reader.fieldnames))
+        b.js("document.querySelector('.scenario-row').click()")
+        guide = "document.querySelector('#scenario-detail .scenario-review-guide')"
+        b.wait(f"Boolean({guide}) && !{guide}.hidden")
+        guide_text = b.js(f"{guide}.textContent")
+        self.assertIn("Check:", guide_text)
+        self.assertIn("Avoid:", guide_text)
+        b.js("document.querySelector('#scenario-review-focus').value='guessing';"
+             "document.querySelector('#scenario-review-focus').dispatchEvent(new Event('input'))")
+        combined = b.js("[...document.querySelectorAll('.scenario-row')]"
+                        ".map((n) => n.textContent)")
+        self.assertGreater(len(combined), 0)
+        self.assertLess(len(combined), len(scores))
+        self.assertTrue(all("Guessing simulation" in row for row in combined))
+        b.js("document.querySelector('#scenario-search').value='NO MATCH';"
+             "document.querySelector('#scenario-search').dispatchEvent(new Event('input'))")
+        self.assertTrue(b.js("document.querySelector('#scenario-export-csv').disabled"))
+        b.js("[...document.querySelectorAll('.scenario-browser-actions button')]"
+             ".find((n) => n.textContent === 'Reset filters').click()")
+        b.wait("document.querySelectorAll('.scenario-row').length === 54")
+        self.assertEqual(b.js("[...document.querySelectorAll('.scenario-bands button')]"
+                              ".find((n) => n.dataset.scoreBand === '').getAttribute('aria-pressed')"), "true")
         sidebar = "document.querySelector('.scenario-browser')"
         slist = "document.querySelector('.scenario-list')"
         # Long list overflows its own container inside a viewport-capped
@@ -359,7 +418,7 @@ class ResearchBrowserTests(unittest.TestCase):
              "[data-tab=feedback]').click()")
         pane = "document.querySelector('#scenario-tab-feedback')"
         b.wait(f"{pane}.childElementCount > 0")
-        b.js("window.scrollTo(0, 900)")
+        b.js(f"window.scrollTo(0, {sidebar}.getBoundingClientRect().top + window.scrollY)")
         self.assertGreater(b.js("window.scrollY"), 0)
         rect = b.js(f"({{t: {sidebar}.getBoundingClientRect().top,"
                     f" b: {sidebar}.getBoundingClientRect().bottom}})")
@@ -372,8 +431,8 @@ class ResearchBrowserTests(unittest.TestCase):
         b.js(f"{slist}.scrollTop = {slist}.scrollHeight")
         self.assertEqual(b.js("window.scrollY"), scroll_y)
         self.assertGreater(b.js(f"{slist}.scrollTop"), 0)
-        # Selecting a row near the bottom rebuilds the list but keeps
-        # the scroll position and the active row in view.
+        # Selecting a row near the bottom keeps the scroll position
+        # and the active row in view.
         rows = b.js(f"{slist}.children.length")
         b.js(f"{slist}.children[{rows - 1}].click()")
         b.wait("!document.querySelector('#scenario-ws-detail').hidden")

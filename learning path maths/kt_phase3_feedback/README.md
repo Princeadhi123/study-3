@@ -441,8 +441,13 @@ and pins that snapshot for the server process; restart to use a different file
 revision. Missing or malformed reports show an unavailable state without
 blocking live sessions. Opening the library makes **no provider or model calls**.
 
-Search by case/skill; filter by scenario group or selection agreement; sort by
-name or observed score. Each case exposes checkpoint/audience packages,
+Filter by the retained observed score (Low 0–13, Moderate 14–27, High 28–40 out of 40), review goal, scenario group, or selection agreement.
+The bins are descriptive and do not change when viewing a replay. Search by
+case key/name or skill; sort by name or observed score. The selected case
+includes an evaluator checklist. Export matching cases (CSV) saves a read-only
+catalog with the report hash, stable case identifiers, observed half/skill
+scores, and review checks; it does not export feedback drafts or start a replay.
+Reset filters to export the full report catalog. Each case exposes checkpoint/audience packages,
 observed skill/subtopic counts, baseline and selected text, execution provenance,
 and private frozen graph/diagnostics. Summary counts are derived from packages,
 not copied from the report summary. Selection differences are not quality scores.
@@ -454,6 +459,33 @@ answers are joined from the matching
 private source and bank; if those inputs are unavailable or incompatible, the UI
 says so instead of inventing answers. Historical diagnostics stay labelled as saved
 inference, not newly computed results.
+
+**Evaluator workflow.** For a non-blind review, start with one case per review
+goal, checking that the shortlist spans all three score bins. Open both
+wrong-option cases rather than sampling just one. Use each case's checklist to
+record whether the feedback is supported, contradicted, or cannot be assessed
+from the available item evidence. Cite the case key, report SHA-256, and result
+version (retained original or replay run ID); save any replay's separate export
+for its execution provenance. A shortlist is for inspection, not a sample from
+which to estimate a pass rate. For a blind comparison, use that workspace
+before inspecting the drafts in the Scenario Library.
+
+**Methods / appendix.** The warm-bank catalog contains 54 synthetic
+complete-response sequences on one fixed 40-item assessment (10 items per
+skill): 20 fixed patterns, 30 sampled patterns (six profiles with five seeds
+each), two single-subtopic error cases, and two matched wrong-option cases.
+The descriptive bins contain 13 low, 25 moderate, and 16 high cases in this
+catalog; compute counts from the exported catalog if citing a different
+report. These are designed test cases, not independent learners, and neither
+the cases nor the reviewer checklists establish mastery or learning gains.
+
+**Coverage limits.** The narrow subtopic cases are both in Combining like
+terms. The wrong-option pair fixes item order and correctness while changing
+the distractors; it does not encode verified misconceptions. Early/late
+patterns do not control for item mix or difficulty, and the suite contains no
+partial or skipped attempts. Treat targeted cases for the other skills,
+educator-verified distractors, and difficulty-matched order comparisons as
+follow-up coverage, not as part of the retained 54.
 
 ### Research status guide
 
