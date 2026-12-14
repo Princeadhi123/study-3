@@ -880,6 +880,18 @@ class WorkedReviewBrowserTests(unittest.TestCase):
              f"{json.dumps(pin)}; "
              "document.querySelector('#unlock-form').requestSubmit()")
         b.wait("!document.querySelector('#teacher-app').hidden")
+        self.assertEqual(
+            b.js("generationProviderLabel("
+                 "{metadata: {provider_id: 'snowflake'}})"),
+            "Snowflake")
+        self.assertEqual(
+            b.js("generationProviderLabel("
+                 "{metadata: {provider_id: 'aitta'}})"),
+            "Aitta")
+        self.assertEqual(
+            b.js("generatedWordingLabel(generationProviderLabel("
+                 "{capture_file: 'aitta_full_old.json'}))"),
+            "AI-generated")
         b.wait("document.querySelectorAll('.session-row').length >= 1",
                timeout=30)
         b.js("document.querySelectorAll('.session-row')[0].click()")
@@ -925,9 +937,10 @@ class WorkedReviewBrowserTests(unittest.TestCase):
         self.assertEqual(
             b.js("document.querySelector('.end-feedback-waiting')"
                  ".getAttribute('aria-busy')"), "true")
-        self.assertIn("Aitta is updating the selected worked example",
-                      b.js("document.querySelector("
-                           "'.end-feedback-waiting').textContent"))
+        self.assertIn(
+            "The provider is updating the selected worked example",
+            b.js("document.querySelector("
+                 "'.end-feedback-waiting').textContent"))
         self.assertFalse(b.js(
             "Boolean(document.querySelector('.feedback-preview'))"))
         self.assertFalse(b.js(
@@ -2187,16 +2200,17 @@ class WorkedReviewBrowserTests(unittest.TestCase):
                 "next_steps": "application"}}
         hosted_exec = {"capture_file": "aitta_x.json",
                        "reused": False, "origin": "hosted_replay",
-                       "metadata": {"status": "completed"}}
+                       "metadata": {"status": "completed",
+                                    "provider_id": "aitta"}}
         result = b.js(
             "(() => {"
             f"const guarded = {json.dumps(guarded_trace)};"
             f"const hosted = {json.dumps(hosted_exec)};"
-            "const hostedLabel = aittaProvenance("
+            "const hostedLabel = generationProvenance("
             "{trace: guarded}, hosted);"
-            "const injectedLabel = aittaProvenance("
+            "const injectedLabel = generationProvenance("
             "{trace: guarded}, {});"
-            "const historical = aittaProvenance({trace: {"
+            "const historical = generationProvenance({trace: {"
             "phrasing_source: "
             "'injected_generator_full_sections'}}, hosted);"
             "return {hostedLabel, injectedLabel, historical}; })()")

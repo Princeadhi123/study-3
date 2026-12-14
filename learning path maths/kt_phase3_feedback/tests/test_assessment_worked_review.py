@@ -428,6 +428,11 @@ class WorkedSolutionMathTests(unittest.TestCase):
                               "percentage_amount")
         self.assertIn("250", solved["steps"][-1])
 
+    def test_percentage_amount_does_not_repeat_the_same_fraction(self):
+        solved = self._solved("Kuinka paljon on 1 % luvusta 300?",
+                              ["6", "3", "30"], 1, "percentage_amount")
+        self.assertEqual(solved["steps"][1], "1% means 1/100.")
+
     def test_negative_like_terms(self):
         solved = self._solved("Sievennä -3x - 2x", ["-5x", "-x", "5x"], 0,
                               "combine_like_terms")

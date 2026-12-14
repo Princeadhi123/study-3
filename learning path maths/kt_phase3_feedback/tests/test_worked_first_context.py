@@ -63,24 +63,14 @@ class WorkedFirstContextTests(unittest.TestCase):
 
     def test_prompt_version_and_instruction_contract(self):
         self.assertEqual(PROMPT_VERSION,
-                         "aitta_worked_first_evidence_author_v11")
+                         "aitta_worked_first_evidence_author_v14")
         self.assertEqual(CONTEXT_VERSION,
                          "worked_first_assessment_research_context_v2")
         for needle in (
-                "say what was answered correctly on this assessment",
-                "not that the student showed understanding",
-                "subtopic counts are included in their topic, "
-                "not additional successes",
-                "shared mathematical_task descriptions",
-                "Null means unavailable",
-                "not measured skills, student understanding, or causes "
-                "of errors",
-                "Each reasoning question must explicitly ask the "
-                "student to explain why a method works or justify a "
-                "step",
-                "not merely calculate another answer",
-                "A related hypothetical comparison must also ask for "
-                "that justification"):
+                "KT is a pre-answer prediction",
+                "never show probabilities",
+                "not prerequisites",
+                "mathematical_task describes the item, not the learner"):
             self.assertIn(needle, INSTRUCTIONS)
 
     def test_graph_leaves_carry_shared_task_descriptions(self):

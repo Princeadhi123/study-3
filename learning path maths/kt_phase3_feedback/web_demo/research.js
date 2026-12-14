@@ -93,7 +93,7 @@ function initResearchWorkspace({mountDetail, getConfig}) {
     const providerReady = provider === "ready" || provider === "fallback";
     const diagnosticsPending = diagnostics.some((s) => s === "pending");
     if (provider === "waiting_for_diagnostics") {
-      return `${base} Waiting for model diagnostics before Aitta can draft the feedback. This replay is not complete.`;
+      return `${base} Waiting for model diagnostics before the provider can draft the feedback. This replay is not complete.`;
     }
     if (!providerReady) {
       return `${base} Feedback is still being prepared; this replay is not complete.`;
@@ -102,7 +102,7 @@ function initResearchWorkspace({mountDetail, getConfig}) {
       let message = `${base} Feedback is ready; model diagnostics are still pending. This replay is not complete.`;
       const generator = response?.provider_job?.executions?.student?.generator;
       if (generator?.reused === true && generator?.metadata?.status === "completed") {
-        message += " The Aitta response was reused from a successful saved capture.";
+        message += " The provider response was reused from a successful saved capture.";
       }
       return message;
     }
@@ -554,7 +554,7 @@ function initResearchWorkspace({mountDetail, getConfig}) {
       ["question_first", getConfig().review_mode === "aligned_two_topic"
         ? "Question-first / full narrative + hints"
         : "Question-first / current version"],
-      ["worked_first", "Worked-first / full Aitta narrative"]]);
+      ["worked_first", "Worked-first / full hosted narrative"]]);
     variant.id = "replay-feedback-variant";
     variant.options[1].disabled =
       getConfig().review_mode !== "aligned_two_topic";
@@ -566,7 +566,7 @@ function initResearchWorkspace({mountDetail, getConfig}) {
         variantNote.hidden = true;
         return;
       }
-      variantNote.textContent = "Aitta narrative is shape-checked, " +
+      variantNote.textContent = "Hosted narrative is shape-checked, " +
         "not fact-verified; educator review is required." +
         (mode.value === "rules"
           ? " Rules only uses deterministic wording; no provider " +

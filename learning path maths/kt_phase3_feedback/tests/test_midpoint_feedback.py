@@ -95,11 +95,13 @@ class MidpointInputTests(unittest.TestCase):
         self.assertEqual(self.input["checkpoint"], "midpoint")
         self.assertEqual(self.input["evidence"]["total"]["out_of"], 20)
 
-    def test_prompt_version_v6_rejects_previous_requests(self):
-        self.assertEqual(PROMPT_VERSION, "aitta_midpoint_check_in_v6")
+    def test_prompt_version_v8_rejects_previous_requests(self):
+        self.assertEqual(PROMPT_VERSION, "aitta_midpoint_check_in_v8")
         for stale in ("aitta_midpoint_check_in_v3",
                       "aitta_midpoint_check_in_v4",
-                      "aitta_midpoint_check_in_v5"):
+                      "aitta_midpoint_check_in_v5",
+                      "aitta_midpoint_check_in_v6",
+                      "aitta_midpoint_check_in_v7"):
             with self.subTest(stale=stale):
                 opener = RecordingOpener(
                     wire_reply(candidate_id=CANDIDATE_ID,
@@ -717,7 +719,8 @@ class MidpointServiceTests(unittest.TestCase):
             wire_reply(candidate_id=CANDIDATE_ID, sections=AUTHORED))
         inner = AittaGenerator(API_KEY, BASE_URL, model=MODEL,
                                opener=mid_opener)
-        with mock.patch.object(
+        with mock.patch.dict(os.environ, {"LLM_PROVIDER": "aitta"}), \
+                mock.patch.object(
                 AittaGenerator, "from_env", return_value=inner) as env:
             service = DemoService(
                 root=Path(self.tmp.name) / f"svc_{secrets.token_hex(4)}",
@@ -841,9 +844,9 @@ class MidpointServiceTests(unittest.TestCase):
         pending_mid = snap["feedback"]["midpoint"]
         self.assertEqual(pending_mid, {
             "status": "pending", "sections": [],
-            "text": "Aitta is preparing your midpoint check-in. "
-                    "You can continue with the assessment while "
-                    "it finishes."})
+            "text": "The provider is preparing your midpoint "
+                    "check-in. You can continue with the "
+                    "assessment while it finishes."})
         self.assertNotIn(base["sections"][0]["text"],
                          json.dumps(snap))
         self.assertNotIn("phrasing_job", json.dumps(snap))
@@ -1344,7 +1347,7 @@ class MidpointBrowserTests(unittest.TestCase):
             ".textContent")
         self.assertIn("queued or in progress", pending_text)
         self.assertIn("waiting notice", pending_text)
-        self.assertNotIn("No Aitta draft was produced", pending_text)
+        self.assertNotIn("No provider draft was produced", pending_text)
         self.assertNotIn("Template version", pending_text)
         self.assertNotIn("Prompt version", pending_text)
         # Restoring the ready record lets the same poll replace the

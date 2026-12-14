@@ -338,6 +338,18 @@ function hostedConfirmed(exec, prefix) {
     && (exec.metadata || {}).status === "completed";
 }
 
+function generationProviderLabel(exec) {
+  switch (exec?.metadata?.provider_id) {
+    case "aitta": return "Aitta";
+    case "snowflake": return "Snowflake";
+    default: return null;
+  }
+}
+
+function generatedWordingLabel(label) {
+  return label ? `${label}-generated` : "AI-generated";
+}
+
 const FAILURE_KIND_LABELS = new Set(
   ["timeout", "http_error", "network_error", "transport_error"]);
 const FAILURE_STAGE_LABELS = new Set([
@@ -364,7 +376,7 @@ function feedbackVariantLabel(variant) {
     return "Question-first";
   }
   if (variant === "worked_first") {
-    return "Worked-first / full Aitta narrative";
+    return "Worked-first / full hosted narrative";
   }
   return "Historical / unspecified";
 }
@@ -389,7 +401,7 @@ function feedbackTemplateLabel(preview, variant) {
       || "Recorded template (unrecognized version)";
   }
   return feedbackVariantLabel(variant).replace(
-    / \/ (current version|full Aitta narrative)$/, "");
+    / \/ (current version|full (?:Aitta|hosted) narrative)$/, "");
 }
 
 function selectionProvenance(review, job, selExec) {
@@ -419,12 +431,13 @@ function selectionProvenance(review, job, selExec) {
   return "Selection provenance unavailable";
 }
 
-function aittaProvenance(review, genExec) {
+function generationProvenance(review, genExec) {
   if (!review) return null;
   const trace = review.trace || {};
   const exec = genExec || {};
   const metadata = exec.metadata || {};
   const transport = metadata.transport || {};
+  const provider = generationProviderLabel(exec) || "Hosted provider";
   if (metadata.status === "failed"
       && typeof exec.capture_file === "string"
       && exec.capture_file.startsWith("aitta_")) {
@@ -434,7 +447,7 @@ function aittaProvenance(review, genExec) {
       FAILURE_STAGE_LABELS.has(metadata.failure_stage)
         ? metadata.failure_stage : null]
       .filter(Boolean).join(", ");
-    return `Aitta - ${captureProvenanceKind(exec, true)}` +
+    return `${provider} - ${captureProvenanceKind(exec, true)}` +
       `${detail ? ` (${detail})` : ""} - deterministic feedback used`;
   }
   if (String(trace.guardrails_version || "")
@@ -442,7 +455,7 @@ function aittaProvenance(review, genExec) {
     const label = " (four narrative sections; shape-checked draft, " +
       "educator review required)";
     if (hostedConfirmed(exec, "aitta_")) {
-      return `Aitta - ${captureProvenanceKind(exec)}` + label;
+      return `${provider} - ${captureProvenanceKind(exec)}` + label;
     }
     return "Injected full-feedback generator - hosted provenance " +
       "unavailable" + label;
@@ -454,14 +467,14 @@ function aittaProvenance(review, genExec) {
       ? " (completion wording; factual sections application-owned)"
       : " (full structured feedback)";
     if (hostedConfirmed(exec, "aitta_")) {
-      return `Aitta - ${captureProvenanceKind(exec)}` + label;
+      return `${provider} - ${captureProvenanceKind(exec)}` + label;
     }
     return "Injected full-feedback generator - hosted provenance " +
       "unavailable" + (guarded ? label : "");
   }
   if (trace.phrasing_source === "injected_generator_opening_only") {
     if (hostedConfirmed(exec, "aitta_")) {
-      return `Aitta - ${captureProvenanceKind(exec)} (opening only)`;
+      return `${provider} - ${captureProvenanceKind(exec)} (opening only)`;
     }
     return "Injected opening generator - hosted provenance unavailable";
   }
@@ -866,8 +879,7 @@ function endFeedbackSource(review, delivery, execution) {
     || (delivery && delivery.preview_source === "deterministic");
   let base = null;
   if (providerAuthored) {
-    base = hostedConfirmed(execution || {}, "aitta_")
-      ? "Aitta-generated" : "AI-generated";
+    base = generatedWordingLabel(generationProviderLabel(execution));
   } else if (deterministic) {
     base = "Deterministic";
   }
@@ -937,8 +949,8 @@ function renderSelectionDecision(audience, review, baseline,
   }
   put("Selection provenance",
       selectionProvenance(review, job, selExec));
-  const aitta = aittaProvenance(review, genExec);
-  if (aitta) put("Aitta provenance", aitta);
+  const aitta = generationProvenance(review, genExec);
+  if (aitta) put("Provider provenance", aitta);
   if (trace.selection_source === "injected_selector" &&
       hostedConfirmed(selExec, "jev_")) {
     // Only a confirmed injected selection may carry a model label; a
@@ -1078,8 +1090,8 @@ function renderMultiSelectionDecision(audience, review, baseline,
   }
   put("Selection provenance",
       selectionProvenance(review, job, selExec));
-  const aitta = aittaProvenance(review, genExec);
-  if (aitta) put("Aitta provenance", aitta);
+  const aitta = generationProvenance(review, genExec);
+  if (aitta) put("Provider provenance", aitta);
   if (trace.selection_source === "injected_selector" &&
       hostedConfirmed(selExec, "jev_")) {
     const version = selExec.model_version ||
@@ -1856,7 +1868,7 @@ function studentPage() {
       // Focus the heading only when entering the pause; the poll must
       // not steal focus back from the Continue button every cycle.
       if (entering) $("#pause-heading").focus({preventScroll: true});
-      // Keep polling while paused so a ready Aitta midpoint wording
+      // Keep polling while paused so a ready provider midpoint wording
       // replaces the pending notice (or terminal fallback) without a
       // reload.
       schedule(POLL_MS);
@@ -2286,7 +2298,7 @@ function createDetailView(root, options = {}) {
     return d;
   }
 
-  /* Teacher-only view of Aitta wording that failed validation. The
+  /* Teacher-only view of provider wording that failed validation. The
      content is rendered exclusively through textContent inside a <pre>;
      it is never used for the Current preview, student snapshot, or any
      release action. Older captures may record the rejection without
@@ -2300,7 +2312,8 @@ function createDetailView(root, options = {}) {
     if (!draft && !code) return null;
     const box = el("details", null, "raw rejected-draft");
     box.dataset.disclosureKey = "rejected-aitta-draft";
-    box.appendChild(el("summary", "Rejected Aitta draft (unvalidated)"));
+    box.appendChild(el("summary",
+      "Rejected provider draft (unvalidated)"));
     const inner = el("div");
     if (code) {
       inner.appendChild(kv("Rejection reason", String(code)));
@@ -3932,13 +3945,29 @@ function createDetailView(root, options = {}) {
         strip.appendChild(kv("Worked explanations",
           "Included in teacher-edited document"));
       } else if (workedExamples.length) {
-        const providerCount = workedExamples.filter(
-          (e) => e.explanation_source === "provider").length;
+        const providerCards = workedExamples.filter(
+          (e) => e.explanation_source === "provider");
+        const providerCount = providerCards.length;
         const anyEdited = workedExamples.some((e) => e.teacher_edited);
         let expl;
         if (providerCount === workedExamples.length) {
-          expl = hostedConfirmed(genExec, "aitta_")
-            ? "Aitta-generated" : "AI-generated";
+          const labels = new Set(providerCards.map((card) => {
+            const ids = end.worked_example_provider_ids || {};
+            if (Object.hasOwn(ids, card.candidate_id))
+              return generationProviderLabel(
+                {metadata: {provider_id: ids[card.candidate_id]}});
+            if (exampleJob.status === "ready"
+                && exampleJob.candidate_id === card.candidate_id
+                && exampleJob.question_id === card.question_id)
+              return generationProviderLabel(exampleJob.execution);
+            if ((detail.worked_example_selection_history || [])
+                .some((item) => item.candidate_id === card.candidate_id))
+              return null;
+            return generationProviderLabel(genExec);
+          }));
+          const knownLabels = [...labels].filter(Boolean);
+          expl = knownLabels.length > 1 ? "Mixed AI providers"
+            : generatedWordingLabel(labels.has(null) ? null : knownLabels[0]);
         } else if (providerCount) {
           expl = "Mixed AI and application explanations";
         } else {
@@ -4046,12 +4075,12 @@ function createDetailView(root, options = {}) {
       waiting.setAttribute("aria-busy", "true");
       waiting.appendChild(el("p",
         exampleBusy
-          ? "Aitta is updating the selected worked example's " +
+          ? "The provider is updating the selected worked example's " +
             "solution and hints. Please wait while generation and " +
             "any automatic retries finish."
-          : "Aitta is preparing the end feedback and practice. " +
-            "Please wait while generation and any automatic retries " +
-            "finish."));
+          : "The provider is preparing the end feedback and " +
+            "practice. Please wait while generation and any " +
+            "automatic retries finish."));
       card.appendChild(waiting);
       if (delivery.deterministic_preview) {
         appendEndComparison();
@@ -4919,8 +4948,8 @@ function createDetailView(root, options = {}) {
         waiting.setAttribute("aria-live", "polite");
         waiting.setAttribute("aria-busy", "true");
         waiting.appendChild(el("p",
-          "Aitta is preparing the midpoint check-in. Please wait " +
-          "while generation and any automatic retries finish."));
+          "The provider is preparing the midpoint check-in. Please " +
+          "wait while generation and any automatic retries finish."));
         card.appendChild(waiting);
         card.appendChild(kv("Generation status", "Processing"));
       } else {
@@ -4944,7 +4973,10 @@ function createDetailView(root, options = {}) {
           "Midpoint feedback is displayed with English topic labels.",
           "meta"));
         card.appendChild(kv("Wording source",
-          aittaActive ? "Aitta" : "Deterministic fallback"));
+          aittaActive
+            ? (generationProviderLabel(job.execution)
+               || "AI-generated")
+            : "Deterministic fallback"));
       }
       if ((pending || aittaActive) && baseline) {
         const compare = el("details", null,
@@ -4967,7 +4999,7 @@ function createDetailView(root, options = {}) {
     pane.appendChild(card);
   }
 
-  /* Midpoint generation details: Aitta wording is shown to the student
+  /* Midpoint generation details: provider wording is shown to the student
      automatically when ready; the deterministic check-in is the
      fallback. Rejected wording and execution records stay
      teacher-facing only. */
@@ -4982,12 +5014,12 @@ function createDetailView(root, options = {}) {
     const inner = el("div");
     if (job && job.status === "not_requested" && !draft) {
       inner.appendChild(el("p",
-        "No Aitta wording was requested; this session uses the " +
+        "No hosted wording was requested; this session uses the " +
         "deterministic midpoint check-in.", "meta"));
     } else {
       inner.appendChild(el("p",
-        "Aitta wording is shown automatically when ready. Counts and " +
-        "the topic table are application-owned; wording is " +
+        "Provider wording is shown automatically when ready. Counts " +
+        "and the topic table are application-owned; wording is " +
         "shape-checked, not fact-verified.", "warn"));
     }
     renderMidpointDraftJob(inner, job);
@@ -5133,7 +5165,7 @@ function createDetailView(root, options = {}) {
     }
     if (job && job.status === "pending") {
       inner.appendChild(el("p",
-        "Aitta midpoint drafting is queued or in progress. The " +
+        "Provider midpoint drafting is queued or in progress. The " +
         "student sees a waiting notice; the deterministic check-in " +
         "stays saved for comparison and fallback.", "meta"));
       return;
@@ -5142,13 +5174,14 @@ function createDetailView(root, options = {}) {
       && job.execution.metadata.transport) || null;
     if (transport && transport.failure_kind === "timeout") {
       inner.appendChild(el("p",
-        "The Aitta request timed out before a draft was received. " +
+        "The provider request timed out before a draft was " +
+        "received. " +
         "The deterministic student check-in above remains unchanged.",
         "meta"));
       return;
     }
     inner.appendChild(el("p",
-      "No Aitta draft was produced; the deterministic student " +
+      "No provider draft was produced; the deterministic student " +
       "check-in above remains unchanged.", "meta"));
   }
 
@@ -5361,8 +5394,8 @@ function createDetailView(root, options = {}) {
     const gmeta = genExec.metadata || {};
     const gen = el("div", null, "card-inner end-generation-details");
     gen.appendChild(el("h4", "Generation details"));
-    const aitta = aittaProvenance(review, genExec);
-    if (aitta) gen.appendChild(kv("Aitta provenance", aitta));
+    const aitta = generationProvenance(review, genExec);
+    if (aitta) gen.appendChild(kv("Provider provenance", aitta));
     const tpl = ((detail.feedback_delivery || {}).preview) || {};
     if (tpl.template_version) {
       gen.appendChild(kv("Template version", tpl.template_version));
@@ -5403,7 +5436,7 @@ function createDetailView(root, options = {}) {
         detailText || "provider call failed"));
     }
     if (review && (review.trace || {}).generation_context_version) {
-      gen.appendChild(kv("Aitta input",
+      gen.appendChild(kv("Provider input",
         "answered assessment, descriptive concept graph, checked " +
         "review cards and practice context; experimental KT " +
         "estimates may be included when available."));

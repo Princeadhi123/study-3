@@ -147,6 +147,14 @@ values. The hosted demo pins `openai/gpt-oss-120b` in code
 to standalone adapters built via `AittaGenerator.from_env()`, not to this
 demo.
 
+Alternatively, set `LLM_PROVIDER=snowflake` with `SNOWFLAKE_ACCOUNT_HOST`,
+`SNOWFLAKE_PAT` and `LLM_MODEL` in the same environment or root `.env` to
+route the draft call through the Snowflake SQL API. `SNOWFLAKE_WAREHOUSE`
+defaults to `COMPUTE_WH`; `SNOWFLAKE_ROLE` is optional — the token/user
+default applies when omitted, and a set role needs Cortex plus warehouse
+access. The provider sends the same synthetic context either way; keep
+the PAT local and do not print or commit it.
+
 `--teacher-pin` may supply a six-digit local demo PIN. If omitted, the server
 generates one and prints it at startup. Do not commit the PIN.
 
@@ -240,7 +248,7 @@ Before approval the teacher can override the choice per focus from a
 digest-bound picker, which rebuilds only the replaced card and — in
 hosted mode — requests a fresh Aitta explanation and question-first
 scaffolding for the new question (scoped prompt
-`aitta_selected_worked_example_v6`), while the narrative, other cards
+`aitta_selected_worked_example_v8`), while the narrative, other cards
 and practice stay; saved wording edits
 inside that card are replaced, and the new preview must be approved
 again. Older sessions keep their recorded
@@ -305,7 +313,7 @@ recorded at creation and never reinterpreted afterwards:
   model diagnostics (status `waiting_for_diagnostics`), then calls Aitta
   with a distinct wire schema
   (`phase3_worked_first_feedback_generation_v1`, prompt
-  `aitta_worked_first_evidence_author_v11`) whose context contains all 40
+  `aitta_worked_first_evidence_author_v14`) whose context contains all 40
   answered assessment records with selected/correct options, a
   descriptive concept graph (content membership only — not prerequisite
   order), the selected review questions (recorded prompt, options,
@@ -361,8 +369,8 @@ recorded at creation and never reinterpreted afterwards:
   midpoint and end feedback; there is no phrase-based wording warning.
   Structural and security checks remain hard rejections. Wording is not
   fact-verified, and prompt instructions do not guarantee that internal
-  terminology never appears. Prompt versions (single-topic v8,
-  two-topic v13, midpoint v6, worked-first v11, selected worked-example v6)
+  terminology never appears. Prompt versions (single-topic v11,
+  two-topic v16, midpoint v8, worked-first v14, selected worked-example v8)
   distinguish new requests from prior captures. Existing captures remain
   unchanged; a fresh hosted call happens only when the user explicitly
   starts one.
@@ -712,7 +720,7 @@ Aitta (current `aligned_two_topic` mode):
   deterministic steps, explanations, reasoning questions, or the
   baseline sections), and safe per-topic practice status/task
   descriptions (prompt
-  `aitta_assessment_grounded_two_topic_feedback_v13`) — **no** raw bank or
+  `aitta_assessment_grounded_two_topic_feedback_v16`) — **no** raw bank or
   responses, answer indices, practice answer keys, raw practice
   question/options, or KT probabilities;
 - does not score or select questions or topics; it authors worked-review

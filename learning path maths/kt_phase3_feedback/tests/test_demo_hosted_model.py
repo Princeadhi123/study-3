@@ -1,4 +1,6 @@
 """The hosted demo pins its Aitta model regardless of AITTA_MODEL."""
+import contextlib
+import io
 import os
 import tempfile
 import unittest
@@ -7,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import demo_service
+from replay_provider_scenarios import CaptureCache
 
 FAKE_ENV = {"AITTA_API_KEY": "fake-aitta-test-key",
             "AITTA_BASE_URL": "https://aitta.example/v1"}
@@ -22,6 +25,7 @@ class HostedModelPinTests(unittest.TestCase):
     def _run(self, env_model):
         env = dict(FAKE_ENV)
         env["AITTA_MODEL"] = env_model
+        env["LLM_PROVIDER"] = "aitta"
         service = demo_service.DemoService.__new__(demo_service.DemoService)
         with tempfile.TemporaryDirectory() as tmp:
             service.root = Path(tmp)
@@ -55,6 +59,36 @@ class HostedModelPinTests(unittest.TestCase):
         for env_model in ("google/gemma-4-31b-it", "openai/gpt-oss-120b"):
             with self.subTest(env_model=env_model):
                 self._run(env_model)
+
+    def test_capture_provider_labels_preserve_capture_family(self):
+        for provider_id, label in (("aitta", "Aitta"),
+                                   ("snowflake", "Snowflake")):
+            with self.subTest(provider_id=provider_id):
+                with tempfile.TemporaryDirectory() as tmp:
+                    cache = CaptureCache(Path(tmp), None)
+                    adapter = mock.Mock(
+                        last_metadata={"status": "completed",
+                                       "provider_id": provider_id})
+                    with contextlib.redirect_stdout(
+                            io.StringIO()) as out:
+                        reply, execution = cache.obtain(
+                            "aitta_midpoint",
+                            {"endpoint_sha256": "expected"},
+                            lambda: {}, adapter)
+                    self.assertIsNotNone(reply)
+                    self.assertIn(
+                        f"Captured {label} midpoint call 1: completed",
+                        out.getvalue())
+                    self.assertTrue(
+                        execution["capture_file"].startswith(
+                            "aitta_midpoint_"))
+                    self.assertEqual(
+                        cache.recorded_provider_id(
+                            execution, "expected", provider_id),
+                        provider_id)
+                    self.assertIsNone(
+                        cache.recorded_provider_id(
+                            execution, "other", provider_id))
 
 
 if __name__ == "__main__":

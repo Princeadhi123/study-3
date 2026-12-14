@@ -1,6 +1,7 @@
 """Tests for the feedback_variant workflow and deterministic-only hosted wiring."""
 import copy
 import json
+import os
 import secrets
 import tempfile
 import threading
@@ -96,8 +97,9 @@ class HostedFactoryTests(unittest.TestCase):
     def test_hosted_factory_initializes_only_aitta(self):
         inner = AittaGenerator("testkey-testkey", "https://aitta.invalid",
                                model="test-model", timeout=5.0)
-        with mock.patch.object(AittaGenerator, "from_env",
-                               return_value=inner) as from_env:
+        with mock.patch.dict(os.environ, {"LLM_PROVIDER": "aitta"}), \
+                mock.patch.object(AittaGenerator, "from_env",
+                                  return_value=inner) as from_env:
             service = DemoService(
                 root=Path(self.tmp.name), bank=self.bank,
                 taxonomy=self.taxonomy,
@@ -248,7 +250,7 @@ class FeedbackVariantTests(unittest.TestCase):
         self.assertEqual(qpayload["schema"],
                          "phase3_worked_first_feedback_generation_v1")
         self.assertEqual(qpayload["prompt_version"],
-                         "aitta_worked_first_evidence_author_v11")
+                         "aitta_worked_first_evidence_author_v14")
         self.assertEqual(qpayload,
                          generator.payloads[0])
         qmeta = qservice._load_meta(qsid)
@@ -682,7 +684,7 @@ class FeedbackVariantTests(unittest.TestCase):
             wf["concept_graph"]["relation"], "is_part_of_not_prerequisite")
         self.assertEqual(
             generator.payloads[0]["prompt_version"],
-            "aitta_worked_first_evidence_author_v11")
+            "aitta_worked_first_evidence_author_v14")
         self.assertEqual(
             generator.payloads[0]["schema"],
             "phase3_worked_first_feedback_generation_v1")

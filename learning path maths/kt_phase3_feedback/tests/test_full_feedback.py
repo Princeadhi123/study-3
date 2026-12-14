@@ -294,15 +294,18 @@ class FullFeedbackTests(unittest.TestCase):
             self.assertEqual(
                 reply["sections"]["next_steps"], accepted)
 
-    def test_prompt_version_v8_request_and_isolation(self):
+    def test_prompt_version_v11_request_and_isolation(self):
         self.assertEqual(FULL_FEEDBACK_PROMPT_VERSION,
-                         "aitta_feedback_with_practice_v8")
+                         "aitta_feedback_with_practice_v11")
         for stale in ("aitta_feedback_with_practice_v2",
                       "aitta_feedback_with_practice_v3",
                       "aitta_feedback_with_practice_v4",
                       "aitta_feedback_with_practice_v5",
                       "aitta_feedback_with_practice_v6",
-                      "aitta_feedback_with_practice_v7"):
+                      "aitta_feedback_with_practice_v7",
+                      "aitta_feedback_with_practice_v8",
+                      "aitta_feedback_with_practice_v9",
+                      "aitta_feedback_with_practice_v10"):
             with self.subTest(stale=stale):
                 payload = copy.deepcopy(self.full_input)
                 payload["prompt_version"] = stale
@@ -316,13 +319,6 @@ class FullFeedbackTests(unittest.TestCase):
         system = body["messages"][0]["content"]
         self.assertEqual(system, FULL_FEEDBACK_INSTRUCTIONS)
         self.assertIn(PLAIN_LANGUAGE_INSTRUCTIONS, system)
-        self.assertIn("Digits and number words are both allowed, "
-                      "including 20 and twenty.", system)
-        self.assertIn("Every numerical claim must match the supplied "
-                      "observed evidence", system)
-        for banned in ("numeric digits", "numerical quantities in words",
-                       "spell out"):
-            self.assertNotIn(banned, system)
 
     def test_truncated_finish_reason_and_json_rejected(self):
         self._reject(wire_reply(candidate_id=self.selected_id,
@@ -818,7 +814,8 @@ class FullFeedbackTests(unittest.TestCase):
             RecordingOpener(error=RuntimeError(
                 f"provider said {sentinel}"))]
         fixed = {"status", "model_version", "usage", "prompt_version",
-                 "role", "transport", "failure_stage", "rejection_code"}
+                 "role", "transport", "failure_stage", "rejection_code",
+                 "provider_id"}
         for opener in cases:
             with self.subTest(opener=opener):
                 generator = self._generator(opener)
@@ -1049,10 +1046,10 @@ class MultiFullFeedbackTests(unittest.TestCase):
                           '"responses"', "item_id", "sha256"):
             self.assertNotIn(forbidden, raw)
 
-    def test_v12_prompt_wording_contract(self):
+    def test_v16_prompt_wording_contract(self):
         self.assertEqual(
             self.full_input["prompt_version"],
-            "aitta_assessment_grounded_two_topic_feedback_v13")
+            "aitta_assessment_grounded_two_topic_feedback_v16")
         opener = RecordingOpener(
             wire_reply(candidate_id=self.bundle["candidate_id"]))
         reply = self._generator(opener).generate(self.full_input)
@@ -1066,24 +1063,11 @@ class MultiFullFeedbackTests(unittest.TestCase):
                          MULTI_FULL_FEEDBACK_INSTRUCTIONS
                          + UNGROUNDED_WORKED_REVIEW_OUTPUT_INSTRUCTIONS)
         self.assertIn(PLAIN_LANGUAGE_INSTRUCTIONS, system)
-        for needle in (
-                "write 'On this assessment, ...'",
-                "separate topic names clearly",
-                "Give this teacher-review instruction once",
-                "Call these 'separate practice activities', not "
-                "'similar practice tasks'",
-                "shown on each practice card",
-                "The application owns the final observed-strengths "
-                "list",
-                "Digits and number words are both allowed, including "
-                "20 and twenty."):
-            self.assertIn(needle, system)
-        for banned in ("numeric digits", "spell out"):
-            self.assertNotIn(banned, system)
+        self.assertIn("Do not invent worked reviews.", system)
         user = json.loads(body["messages"][1]["content"])
         self.assertEqual(
             user["prompt_version"],
-            "aitta_assessment_grounded_two_topic_feedback_v13")
+            "aitta_assessment_grounded_two_topic_feedback_v16")
 
     def test_stale_prompt_versions_rejected_before_request(self):
         for stale in (
@@ -1096,7 +1080,10 @@ class MultiFullFeedbackTests(unittest.TestCase):
                 "aitta_assessment_grounded_two_topic_feedback_v9",
                 "aitta_assessment_grounded_two_topic_feedback_v10",
                 "aitta_assessment_grounded_two_topic_feedback_v11",
-                "aitta_assessment_grounded_two_topic_feedback_v12"):
+                "aitta_assessment_grounded_two_topic_feedback_v12",
+                "aitta_assessment_grounded_two_topic_feedback_v13",
+                "aitta_assessment_grounded_two_topic_feedback_v14",
+                "aitta_assessment_grounded_two_topic_feedback_v15"):
             with self.subTest(stale=stale):
                 payload = copy.deepcopy(self.full_input)
                 payload["prompt_version"] = stale
@@ -1242,7 +1229,7 @@ class MultiFullFeedbackTests(unittest.TestCase):
                       texts["observed_strengths"])
         self.assertNotIn("3 of 10", texts["review_focus"])
         self.assertIn("Possible review topics", texts["review_focus"])
-        self.assertIn("not a uniquely weakest area",
+        self.assertIn("Other topics had the same review priority",
                       texts["review_focus"])
         self.assertNotIn("similar practice tasks", texts["next_steps"])
         self.assertNotIn("same concepts", texts["next_steps"])
@@ -1531,10 +1518,9 @@ class MultiBaselineSectionsRegressionTests(unittest.TestCase):
             "Possible review topics:\n\n"
             "Percentage of an amount. This is an isolated incorrect "
             "answer, not evidence of a consistent difficulty. Other "
-            "options share this display rank; this is not a uniquely "
-            "weakest area.\n\nUnknown topic. Only one question assessed "
-            "this content. Other options share this display rank; this "
-            "is not a uniquely weakest area.\n\n" + SCOPE)
+            "topics had the same review priority.\n\nUnknown topic. "
+            "Only one question assessed this content. Other topics had "
+            "the same review priority.\n\n" + SCOPE)
         self.assertEqual(
             texts["next_steps"],
             "With your teacher, work through the example for Percentage "

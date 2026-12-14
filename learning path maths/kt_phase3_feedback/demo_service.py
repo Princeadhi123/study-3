@@ -76,6 +76,7 @@ from session_store import (
     SessionStore, bank_fingerprint, replace_session_file, utc_now)
 from shadow_practice import (
     ShadowPracticeRecommender, validate_practice_pool, validate_target_band)
+from snowflake_generator import configured_snowflake_generator
 from synthetic_feedback import PROMPT_VERSION
 import worked_example_selection
 from worked_example_generation import (
@@ -295,6 +296,7 @@ class DemoService:
         self.call_budget = call_budget
         self.provider_timeout = provider_timeout
         self.cache = None
+        self._hosted_identity = None
         self.midpoint_generator = midpoint_generator
         # Injected scoped worked-example adapter (tests or pre-wired
         # hosted providers); it never gains env access implicitly.
@@ -437,17 +439,22 @@ class DemoService:
         """Construct the hosted narrative provider once for the worker.
 
         Review-focus selection is deterministic rules for every demo
-        mode; hosted wiring covers only the Aitta draft generator. The
-        demo pins the Aitta model to ``HOSTED_AITTA_MODEL`` (GPT-OSS);
-        ``AITTA_MODEL`` is ignored for the model choice only, while
-        credentials and base URL still come from ``from_env``. The
-        deprecated ``jev_env_file`` argument is accepted for backward
+        mode; hosted wiring covers only the draft generator. The draft
+        provider is selected through ``LLM_PROVIDER``: ``snowflake``
+        uses the Snowflake SQL transport; the default ``aitta`` keeps
+        the Aitta chat transport. The fixed Aitta model
+        ``HOSTED_AITTA_MODEL`` (GPT-OSS) applies only to Aitta;
+        Snowflake uses ``LLM_MODEL``. Credentials and endpoints still
+        come from the environment or the root ``.env``. The deprecated
+        ``jev_env_file`` argument is accepted for backward
         compatibility and ignored.
         """
-        inner = AittaGenerator.from_env()
-        # Keep the demo model fixed even when the shell has a stale model
-        # override.
-        inner._model = HOSTED_AITTA_MODEL
+        inner = configured_snowflake_generator()
+        if inner is None:
+            inner = AittaGenerator.from_env()
+            # Keep the demo model fixed even when the shell has a stale
+            # model override.
+            inner._model = HOSTED_AITTA_MODEL
         inner._timeout = timeout
         # One credential read; the shallow copy gives the midpoint
         # adapter its own opener slot so each observer stays separate.
@@ -465,6 +472,7 @@ class DemoService:
                                   reuse_captures=False)
         endpoint_hash = hashlib.sha256(
             inner._endpoint.encode("utf-8")).hexdigest()
+        self._hosted_identity = (endpoint_hash, inner.provider_id)
         self.midpoint_generator = CachedMidpointGenerator(
             MidpointAittaGenerator(midpoint_inner),
             self.cache, inner._model, endpoint_hash)
@@ -474,6 +482,22 @@ class DemoService:
                 self.cache, inner._model, endpoint_hash)
         return (None, CachedFullFeedbackGenerator(
             native_generator, self.cache, inner._model, endpoint_hash))
+
+    def _label_recorded_execution(self, execution):
+        """Brand an unlabeled execution only when its persisted capture
+        records the currently configured hosted endpoint; unknown,
+        missing, or mismatched captures stay neutral."""
+        if (not isinstance(execution, dict)
+                or self._hosted_identity is None):
+            return
+        metadata = execution.get("metadata")
+        if (not isinstance(metadata, dict)
+                or metadata.get("provider_id") is not None):
+            return
+        provider_id = self.cache.recorded_provider_id(
+            execution, *self._hosted_identity)
+        if provider_id is not None:
+            metadata["provider_id"] = provider_id
 
     def _recover_interrupted(self):
         """Mark jobs orphaned by a prior process; never rerun providers."""
@@ -828,9 +852,9 @@ class DemoService:
             # deterministic baseline so the student view matches the
             # teacher view. The truthy payload keeps the normal pause.
             return {"status": "pending", "sections": [],
-                    "text": "Aitta is preparing your midpoint check-in. "
-                            "You can continue with the assessment while "
-                            "it finishes."}
+                    "text": "The provider is preparing your midpoint "
+                            "check-in. You can continue with the "
+                            "assessment while it finishes."}
         message = block.get("student_message")
         if checkpoint == "midpoint" and job.get("status") == "ready":
             draft = block.get("provider_draft")
@@ -2719,6 +2743,17 @@ class DemoService:
             rows = self._question_records(session["responses"], context=context)
             checkpoints = copy.deepcopy(meta["checkpoints"])
             end = checkpoints.get("end", {})
+            midpoint = checkpoints.get("midpoint") or {}
+            self._label_recorded_execution(
+                (midpoint.get("phrasing_job") or {}).get("execution"))
+            self._label_recorded_execution(
+                (end.get("worked_example_job") or {}).get("execution"))
+            provider_job = copy.deepcopy(meta["provider_job"])
+            for audience_executions in (
+                    provider_job.get("executions") or {}).values():
+                if isinstance(audience_executions, dict):
+                    self._label_recorded_execution(
+                        audience_executions.get("generator"))
             review_hashes = {}
             if end.get("student_review") is not None:
                 review_hashes["student"] = self._message_sha(
@@ -2832,7 +2867,7 @@ class DemoService:
                 "review_hashes": review_hashes,
                 "review_contract": self.teacher_config()["review_contract"],
                 "reviews": copy.deepcopy(meta["reviews"]),
-                "provider_job": copy.deepcopy(meta["provider_job"]),
+                "provider_job": provider_job,
                 "worked_example_selection_history": copy.deepcopy(
                     meta.get("worked_example_selection_history", [])),
                 "feedback_delivery": delivery,
@@ -3149,6 +3184,8 @@ class DemoService:
                     meta["provider_job"])}
             meta.setdefault(
                 "worked_example_selection_history", []).append(audit)
+            (end.get("worked_example_provider_ids") or {}).pop(
+                candidate_id, None)
             end[worked_example_selection.CONTEXT_KEY] = cloned
             end["student_review"] = review
             # The comparison baseline shows the same replacement card;
@@ -3390,6 +3427,11 @@ class DemoService:
                         job.update({"status": "ready",
                                     "finished_at": finished,
                                     "execution": execution})
+                        end.setdefault(
+                            "worked_example_provider_ids", {})[
+                            job["candidate_id"]] = (
+                                (execution or {}).get("metadata")
+                                or {}).get("provider_id")
                 end["worked_example_job"] = job
                 self._save_meta(meta)
         finally:

@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import secrets
 import threading
 import time
@@ -131,6 +132,7 @@ def generation_request(payload, model):
 
 AUTOMATIC_RETRY_PROVIDERS = frozenset(
     {"aitta_full", "aitta_midpoint", "aitta_worked_example"})
+PROVIDER_LABELS = {"aitta": "Aitta", "snowflake": "Snowflake"}
 AUTOMATIC_RETRY_MAX = 3
 _RETRYABLE_STAGES = frozenset({"open_failed", "body_read_failed"})
 _RETRYABLE_KINDS = frozenset({"timeout", "network_error", "transport_error"})
@@ -269,6 +271,22 @@ class CaptureCache:
     def path(self, provider, request):
         return self.root / f"{provider}_{digest(request)}.json"
 
+    def recorded_provider_id(self, execution, endpoint_sha256, provider_id):
+        name = execution.get("capture_file")
+        if not isinstance(name, str) or not re.fullmatch(
+                r"aitta_(?:full|midpoint|worked(?:_example)?)_[a-f0-9]{64}"
+                r"(?:_call_[a-f0-9]{32}|_attempt_\d{9})?\.json", name):
+            return None
+        try:
+            with open(_longpath(self.root / name),
+                      encoding="utf-8") as stream:
+                record = json.load(stream)
+            if record["request"]["endpoint_sha256"] == endpoint_sha256:
+                return provider_id
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return None
+
     def _attempt_path(self, base, number):
         return base.with_name(f"{base.stem}_attempt_{number:09d}.json")
 
@@ -379,9 +397,12 @@ class CaptureCache:
             cancelled_late = event is not None and event.is_set()
             suffix = self._log_suffix(context, chain_attempt,
                                       cancelled_late)
+            label = PROVIDER_LABELS.get(metadata.get("provider_id"))
+            display = (f"{label} {provider.removeprefix('aitta_')}"
+                       if label else provider)
             with self._lock:
                 write_new(path, record)
-                print(f"Captured {provider} call {call_number}: "
+                print(f"Captured {display} call {call_number}: "
                       f"{'completed' if ok else 'failed'}{suffix}",
                       flush=True)
         execution = {"capture_file": path.name, "reused": reused,

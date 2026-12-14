@@ -738,7 +738,7 @@ class RejectedDraftBrowserTests(unittest.TestCase):
               "'#tab-feedback details.rejected-draft')"
         self.assertTrue(b.js(
             f"{box}.textContent.includes("
-            "'Rejected Aitta draft (unvalidated)')"))
+            "'Rejected provider draft (unvalidated)')"))
         self.assertTrue(b.js(
             f"{box}.textContent.includes('invalid_content_json')"))
         # Unsafe markup is literal text inside <pre>, never parsed.

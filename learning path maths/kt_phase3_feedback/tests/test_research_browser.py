@@ -3093,7 +3093,7 @@ class ResearchBrowserTests(unittest.TestCase):
                     b.js(f"{waiting}.getAttribute('aria-busy')"),
                     "true")
                 self.assertTrue(b.js(
-                    f"{waiting}.textContent.includes('Aitta is "
+                    f"{waiting}.textContent.includes('The provider is "
                     "preparing the end feedback and practice')"))
                 self.assertFalse(b.js(f"Boolean({preview})"))
                 self.assertFalse(b.js(f"Boolean({editing})"))
@@ -3453,13 +3453,13 @@ class ResearchBrowserTests(unittest.TestCase):
         b.wait(f"{release}.textContent.includes('differs from the released version')")
         self.assertFalse(b.js(f"{release}.textContent.includes('provider result changed')"))
         self.assertEqual(
-            b.js("aittaProvenance({trace: {phrasing_source: "
+            b.js("generationProvenance({trace: {phrasing_source: "
                  "'injected_generator_full_sections'}}, "
                  "{capture_file: 'aitta_full_x.json', reused: false, "
-                 "metadata: {status: 'completed'}})"),
+                 "metadata: {status: 'completed', provider_id: 'aitta'}})"),
             "Aitta - fresh hosted response (full structured feedback)")
         self.assertEqual(
-            b.js("aittaProvenance({trace: {phrasing_source: "
+            b.js("generationProvenance({trace: {phrasing_source: "
                  "'injected_generator_full_sections'}}, {})"),
             "Injected full-feedback generator - hosted provenance "
             "unavailable")

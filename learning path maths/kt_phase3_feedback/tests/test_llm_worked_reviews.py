@@ -37,8 +37,8 @@ from full_feedback import (
     validate_worked_reviews)
 from replay_provider_scenarios import CaptureCache
 from worked_first_context import (
-    PROMPT_VERSION as WF_PROMPT, SCHEMA as WF_SCHEMA, WF_MAX_TOKENS,
-    build_worked_first_context)
+    INSTRUCTIONS as WF_INSTRUCTIONS, PROMPT_VERSION as WF_PROMPT,
+    SCHEMA as WF_SCHEMA, WF_MAX_TOKENS, build_worked_first_context)
 from tests.test_assessment_worked_review import (
     grounded_rows, make_grounded_bank, make_grounded_taxonomy, positions)
 from tests.test_demo_service import fake_diagnostics, wait_for
@@ -401,7 +401,7 @@ class WorkedReviewWireTests(unittest.TestCase):
         self.assertEqual(context["schema"], WF_SCHEMA)
         self.assertEqual(context["prompt_version"], WF_PROMPT)
         self.assertEqual(WF_PROMPT,
-                         "aitta_worked_first_evidence_author_v11")
+                         "aitta_worked_first_evidence_author_v14")
         # The wire context carries one shared task description per
         # graph leaf; the 40 records still join only by ids.
         wf = context["worked_first_context"]
@@ -1029,9 +1029,7 @@ class WorkedReviewWireTests(unittest.TestCase):
             len(context["worked_first_context"]["assessment_records"]),
             40)
         instructions = body["messages"][0]["content"]
-        self.assertIn("worked_reviews", instructions)
-        self.assertIn("empty list", instructions)
-        self.assertNotIn("MUST NOT return worked_reviews", instructions)
+        self.assertEqual(instructions, WF_INSTRUCTIONS)
         meta = service._load_meta(sid)
         review = meta["checkpoints"]["end"]["student_review"]
         self.assertEqual(
@@ -1631,7 +1629,8 @@ class WorkedReviewBrowserTests(unittest.TestCase):
                 "original_call_latency_ms": 22465.534,
                 "automatic_retry": {"attempts": 2, "max_attempts": 3,
                                     "stop_reason": "success"},
-                "metadata": {"status": "completed"}}
+                "metadata": {"status": "completed",
+                             "provider_id": "aitta"}}
             self.service._save_meta(meta2)
         release_card = ("document.querySelector('#tab-feedback "
                         ".release-card')")
@@ -1646,7 +1645,7 @@ class WorkedReviewBrowserTests(unittest.TestCase):
             "document.querySelector('#tab-feedback .release-card "
             ".release-status').textContent")
         self.assertNotIn("Selection provenance", strip_text)
-        self.assertNotIn("Aitta provenance", strip_text)
+        self.assertNotIn("Provider provenance", strip_text)
         # Pure helper coverage: deterministic, unconfirmed provider,
         # teacher-edited variants and partial section authoring.
         cases = b.js(
@@ -1658,7 +1657,7 @@ class WorkedReviewBrowserTests(unittest.TestCase):
             "{trace:{phrasing_source:'injected_generator_full_sections'}},"
             "{preview_source:'teacher_edited'},"
             "{capture_file:'aitta_full_x.json',"
-            "metadata:{status:'completed'}}),"
+            "metadata:{status:'completed',provider_id:'aitta'}}),"
             "unknown: endFeedbackSource({},"
             "{preview_source:'teacher_edited'},{}),"
             "unconf: endFeedbackSource("
@@ -1675,7 +1674,7 @@ class WorkedReviewBrowserTests(unittest.TestCase):
             "{trace:{phrasing_source:'injected_generator_opening_only'}},"
             "{preview_source:'teacher_edited'},"
             "{capture_file:'aitta_full_x.json',"
-            "metadata:{status:'completed'}})}))()")
+            "metadata:{status:'completed',provider_id:'aitta'}})}))()")
         self.assertEqual(cases["det"]["label"], "Deterministic")
         self.assertEqual(cases["edited"]["label"],
                          "Aitta-generated, then teacher-edited")
@@ -1717,7 +1716,7 @@ class WorkedReviewBrowserTests(unittest.TestCase):
         self.assertIn("Topic selection is separate from feedback "
                       "wording", research_text)
         self.assertIn("Generation details", research_text)
-        self.assertIn("Aitta provenance", research_text)
+        self.assertIn("Provider provenance", research_text)
         self.assertIn("22.47 seconds", research_text)
         self.assertNotIn("22465.534 ms", research_text)
         self.assertIn("2 of 3", research_text)

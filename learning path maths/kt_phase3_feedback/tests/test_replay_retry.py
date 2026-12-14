@@ -407,7 +407,8 @@ const fs = require("fs");
 const source = fs.readFileSync(process.argv[2], "utf8");
 const wanted = new Set(["FAILURE_KIND_LABELS", "FAILURE_STAGE_LABELS",
   "hostedConfirmed", "captureProvenanceKind", "selectionProvenance",
-  "aittaProvenance"]);
+  "generationProviderLabel", "generatedWordingLabel",
+  "generationProvenance"]);
 const picked = source.split(
   /\\n(?=(?:async\\s+)?(?:function|const|let|var)\\s)/).filter((chunk) => {
   const m = chunk.match(
@@ -448,7 +449,7 @@ class ProvenanceLabelTests(unittest.TestCase):
 
     def aitta(self, review, execution="undefined"):
         return self.js(
-            f"aittaProvenance({json.dumps(review)}, {execution})")[0]
+            f"generationProvenance({json.dumps(review)}, {execution})")[0]
 
     def test_deterministic_review_with_absent_execution(self):
         review = {"trace": {"phrasing_source": "deterministic"}}
@@ -467,7 +468,7 @@ class ProvenanceLabelTests(unittest.TestCase):
     def test_retry_and_cached_kinds(self):
         review = {"trace": {
             "phrasing_source": "injected_generator_full_sections"}}
-        completed = {"status": "completed"}
+        completed = {"status": "completed", "provider_id": "aitta"}
         fresh_retry = self.aitta(review, json.dumps({
             "capture_file": "aitta_full_x.json", "reused": False,
             "retry_of_failed_capture": True, "metadata": completed}))
@@ -491,7 +492,7 @@ class ProvenanceLabelTests(unittest.TestCase):
             "phrasing_source": "injected_generator_full_sections"}}
         cached_failure = self.aitta(review, json.dumps({
             "capture_file": "aitta_full_x.json", "reused": True,
-            "metadata": {"status": "failed",
+            "metadata": {"status": "failed", "provider_id": "aitta",
                          "transport": {"failure_kind": "timeout"},
                          "failure_stage": "open_failed"}}))
         self.assertEqual(
@@ -501,7 +502,7 @@ class ProvenanceLabelTests(unittest.TestCase):
         retry_failure = self.aitta(review, json.dumps({
             "capture_file": "aitta_full_x_attempt_000000002.json",
             "reused": False, "retry_of_failed_capture": True,
-            "metadata": {"status": "failed",
+            "metadata": {"status": "failed", "provider_id": "aitta",
                          "transport": {"failure_kind": "https://evil.example"},
                          "failure_stage": "body_read_failed"}}))
         self.assertEqual(
@@ -510,7 +511,8 @@ class ProvenanceLabelTests(unittest.TestCase):
             "deterministic feedback used")
         fresh_failure = self.aitta(review, json.dumps({
             "capture_file": "aitta_full_x.json", "reused": False,
-            "metadata": {"status": "failed", "transport": {},
+            "metadata": {"status": "failed", "provider_id": "aitta",
+                         "transport": {},
                          "failure_stage": "not a real stage"}}))
         self.assertEqual(
             fresh_failure,

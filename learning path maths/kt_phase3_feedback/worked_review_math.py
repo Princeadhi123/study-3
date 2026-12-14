@@ -4,7 +4,7 @@ import re
 from fractions import Fraction
 
 
-SOLUTION_VERSION = "assessment_worked_solution_v1"
+SOLUTION_VERSION = "assessment_worked_solution_v2"
 
 
 def normalize(text):
@@ -195,7 +195,7 @@ def _percentage_amount_solution(question, stem, correct, subtopic_id):
     percent, whole = map(int, match.groups())
     expected = Fraction(percent * whole, 100)
     steps = [f"The whole amount is {whole}.",
-             f"Write {percent}% as {percent}/100 = {display(Fraction(percent, 100))}.",
+             f"{percent}% means {percent}/100.",
              f"Multiply the whole by that fraction: {whole} × ({percent}/100) = {display(expected)}."]
     reasoning = "Which number is the whole, and why do we divide the percentage by one hundred before multiplying?"
     return expected, steps, reasoning

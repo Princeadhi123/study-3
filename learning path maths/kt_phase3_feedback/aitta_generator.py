@@ -113,8 +113,9 @@ def _validate_model(model: str) -> str:
     return model
 
 
-def _read_root_env(path: Path) -> dict:
-    """Read only AITTA_* keys from a root .env; never exposes contents.
+def _read_root_env(path: Path, names=_AITTA_ENV_KEYS,
+                   error=_ENV_ERROR) -> dict:
+    """Read only the named keys from a root .env; never exposes contents.
 
     A missing file yields ``{}`` (env-only operation is allowed); parse
     problems on the selected keys raise the fixed generic error. All
@@ -126,7 +127,7 @@ def _read_root_env(path: Path) -> dict:
     except FileNotFoundError:
         return {}
     except (OSError, UnicodeError):
-        raise ValueError(_ENV_ERROR) from None
+        raise ValueError(error) from None
     values = {}
     for line in text.splitlines():
         stripped = line.strip()
@@ -134,18 +135,18 @@ def _read_root_env(path: Path) -> dict:
             continue
         name, sep, raw = stripped.partition("=")
         name = name.strip()
-        if not sep or name not in _AITTA_ENV_KEYS:
+        if not sep or name not in names:
             continue
         if name in values:
-            raise ValueError(_ENV_ERROR) from None
+            raise ValueError(error) from None
         value = raw.strip()
         if value and value[0] in "\"'":
             end = value.find(value[0], 1)
             if end == -1:
-                raise ValueError(_ENV_ERROR) from None
+                raise ValueError(error) from None
             rest = value[end + 1:].strip()
             if rest and not rest.startswith("#"):
-                raise ValueError(_ENV_ERROR) from None
+                raise ValueError(error) from None
             value = value[1:end]
         else:
             comment = value.find(" #")
@@ -217,6 +218,8 @@ def _validated_generation_payload(payload: dict) -> dict:
 class AittaGenerator:
     """Generator-protocol adapter for the OpenAI-compatible Aitta API."""
 
+    provider_id = "aitta"
+
     def __init__(self, api_key: str, base_url: str,
                  model: str = DEFAULT_MODEL, timeout: float = 30.0,
                  opener=None):
@@ -253,7 +256,8 @@ class AittaGenerator:
 
     @property
     def last_metadata(self) -> dict:
-        return copy.deepcopy(self._last_metadata)
+        return dict(copy.deepcopy(self._last_metadata),
+                    provider_id=self.provider_id)
 
     @classmethod
     def from_env(cls, env_path: Path | None = None) -> "AittaGenerator":

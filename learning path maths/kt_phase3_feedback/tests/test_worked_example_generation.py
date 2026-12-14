@@ -88,15 +88,19 @@ class BuildInputTests(unittest.TestCase):
     def test_math_notation_instructions_in_all_prompts(self):
         from feedback_language import MATH_NOTATION_INSTRUCTIONS
         from full_feedback import (
-            FULL_FEEDBACK_INSTRUCTIONS, MULTI_FULL_FEEDBACK_INSTRUCTIONS)
+            FULL_FEEDBACK_INSTRUCTIONS,
+            GROUNDED_WORKED_REVIEW_OUTPUT_INSTRUCTIONS,
+            MULTI_FULL_FEEDBACK_INSTRUCTIONS)
         from worked_first_context import INSTRUCTIONS as WF_INSTRUCTIONS
         from midpoint_feedback import INSTRUCTIONS as MIDPOINT_INSTRUCTIONS
-        for instructions in (FULL_FEEDBACK_INSTRUCTIONS,
-                             MULTI_FULL_FEEDBACK_INSTRUCTIONS,
+        for instructions in (GROUNDED_WORKED_REVIEW_OUTPUT_INSTRUCTIONS,
                              WF_INSTRUCTIONS,
                              worked_example_generation.INSTRUCTIONS):
             self.assertIn(MATH_NOTATION_INSTRUCTIONS, instructions)
-        self.assertNotIn(MATH_NOTATION_INSTRUCTIONS, MIDPOINT_INSTRUCTIONS)
+        for instructions in (FULL_FEEDBACK_INSTRUCTIONS,
+                             MULTI_FULL_FEEDBACK_INSTRUCTIONS,
+                             MIDPOINT_INSTRUCTIONS):
+            self.assertNotIn(MATH_NOTATION_INSTRUCTIONS, instructions)
 
     def test_fraction_records_not_mutated(self):
         card = make_card(prompt="3⁄6 · 10⁄1",
@@ -182,7 +186,11 @@ class BuildInputTests(unittest.TestCase):
                     dict(built,
                          prompt_version="aitta_selected_worked_example_v1"),
                     dict(built,
-                         prompt_version="aitta_selected_worked_example_v4")):
+                         prompt_version="aitta_selected_worked_example_v4"),
+                    dict(built,
+                         prompt_version="aitta_selected_worked_example_v6"),
+                    dict(built,
+                         prompt_version="aitta_selected_worked_example_v7")):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 worked_example_generation._normalized_input(bad)
 

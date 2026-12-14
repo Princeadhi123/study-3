@@ -1,6 +1,7 @@
 import copy
 import email.utils
 import json
+import os
 import secrets
 import ssl
 import tempfile
@@ -790,7 +791,8 @@ class HostedFactoryRetryTests(unittest.TestCase):
         opener = SequenceOpener([_midpoint_reply()])
         inner = AittaGenerator(API_KEY, BASE_URL, model=MODEL,
                                opener=opener)
-        with mock.patch.object(
+        with mock.patch.dict(os.environ, {"LLM_PROVIDER": "aitta"}), \
+                mock.patch.object(
                 AittaGenerator, "from_env", return_value=inner):
             service = DemoService(
                 root=Path(self.tmp.name) / f"svc_{secrets.token_hex(4)}",
@@ -830,7 +832,8 @@ class HostedFactoryRetryTests(unittest.TestCase):
                                end_reply, end_reply])
         inner = AittaGenerator(API_KEY, BASE_URL, model=MODEL,
                                opener=opener)
-        with mock.patch.object(
+        with mock.patch.dict(os.environ, {"LLM_PROVIDER": "aitta"}), \
+                mock.patch.object(
                 AittaGenerator, "from_env", return_value=inner):
             service = DemoService(
                 root=Path(self.tmp.name) / f"svc_{secrets.token_hex(4)}",

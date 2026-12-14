@@ -151,8 +151,8 @@ class WarmScenarioTests(unittest.TestCase):
                     self.assertIn("Only one question assessed this "
                                   "content", focus_text)
                 if len(planning["tied_candidate_ids"]) > 1:
-                    self.assertIn("not a uniquely weakest area",
-                                  focus_text)
+                    self.assertIn("Other topics had the same review "
+                                  "priority", focus_text)
         retained = service.scenario_detail(run["cases"][0]["scenario_id"])["detail"]
         self.assertEqual(retained["bank_mode"], "warm")
         self.assertEqual(len(retained["question_responses"]), 40)
