@@ -8,6 +8,7 @@ not production authentication.
 import argparse
 import hmac
 import json
+import math
 import re
 import secrets
 import sys
@@ -545,7 +546,12 @@ def main(argv=None):
     budget = parser.add_mutually_exclusive_group()
     budget.add_argument("--call-budget", type=int, default=12)
     budget.add_argument("--unlimited-calls", action="store_true")
-    parser.add_argument("--provider-timeout", type=float, default=120.0)
+    parser.add_argument("--provider-timeout", type=float, default=120.0,
+                        help="General provider timeout in seconds; hosted "
+                             "midpoint feedback uses at least 300 seconds.")
+    parser.add_argument("--end-feedback-timeout", type=float, default=300.0,
+                        help="Timeout in seconds for hosted end feedback only "
+                             "(default: 300).")
     parser.add_argument("--teacher-pin")
     parser.add_argument("--replay-bank-mode", choices=("demo", "warm"),
                         default="demo")
@@ -559,6 +565,10 @@ def main(argv=None):
                         choices=("aligned_two_topic", "legacy_single"),
                         default="aligned_two_topic")
     args = parser.parse_args(argv)
+    if args.end_feedback_timeout is not None and (
+            not math.isfinite(args.end_feedback_timeout)
+            or args.end_feedback_timeout <= 0):
+        parser.error("--end-feedback-timeout must be a positive finite number")
     if args.recovery_config is not None:
         from recovery_runtime import activate_recovery
         if args.replay_bank_mode != "warm":
@@ -590,6 +600,7 @@ def main(argv=None):
         jev_env_file=args.jev_env_file,
         call_budget=None if args.unlimited_calls else args.call_budget,
         provider_timeout=args.provider_timeout, replay_report=args.replay_report,
+        end_feedback_timeout=args.end_feedback_timeout,
         replay_source=args.replay_source,
         practice_pool=practice_pool,
         practice_target_band=args.shadow_target_band,

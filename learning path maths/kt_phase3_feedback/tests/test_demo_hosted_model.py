@@ -14,7 +14,7 @@ from replay_provider_scenarios import CaptureCache
 FAKE_ENV = {"AITTA_API_KEY": "fake-aitta-test-key",
             "AITTA_BASE_URL": "https://aitta.example/v1"}
 EXPECTED_ENDPOINT = "https://aitta.example/v1/chat/completions"
-PINNED_MODEL = "openai/gpt-oss-120b"
+PINNED_MODEL = "Qwen/Qwen3.8-27B"
 
 
 def _blocked_open(self, request, timeout=None):
@@ -22,7 +22,7 @@ def _blocked_open(self, request, timeout=None):
 
 
 class HostedModelPinTests(unittest.TestCase):
-    def _run(self, env_model):
+    def _run(self, env_model, end_feedback_timeout=None):
         env = dict(FAKE_ENV)
         env["AITTA_MODEL"] = env_model
         env["LLM_PROVIDER"] = "aitta"
@@ -45,13 +45,18 @@ class HostedModelPinTests(unittest.TestCase):
                         demo_service, "WorkedExampleAittaGenerator",
                         wraps=demo_service.WorkedExampleAittaGenerator
                     ) as worked_spy:
-                service._hosted_adapters(call_budget=1, timeout=120)
+                service._hosted_adapters(
+                    call_budget=1, timeout=120,
+                    end_feedback_timeout=end_feedback_timeout)
         inners = [full_spy.call_args[0][0],
                   midpoint_spy.call_args[0][0],
                   worked_spy.call_args[0][0]]
+        self.assertEqual(
+            [inner._timeout for inner in inners],
+            [120 if end_feedback_timeout is None else end_feedback_timeout,
+             300, 120])
         for inner in inners:
             self.assertEqual(inner._model, PINNED_MODEL)
-            self.assertEqual(inner._timeout, 120)
             self.assertEqual(inner._api_key, FAKE_ENV["AITTA_API_KEY"])
             self.assertEqual(inner._endpoint, EXPECTED_ENDPOINT)
 
@@ -59,6 +64,9 @@ class HostedModelPinTests(unittest.TestCase):
         for env_model in ("google/gemma-4-31b-it", "openai/gpt-oss-120b"):
             with self.subTest(env_model=env_model):
                 self._run(env_model)
+
+    def test_end_feedback_timeout_is_independent_of_midpoint_and_worked_example(self):
+        self._run("openai/gpt-oss-120b", end_feedback_timeout=300)
 
     def test_capture_provider_labels_preserve_capture_family(self):
         for provider_id, label in (("aitta", "Aitta"),

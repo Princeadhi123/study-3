@@ -89,7 +89,8 @@ from worked_first_context import (
     build_worked_first_context)
 
 DEFAULT_ROOT = phase3_paths.ARTIFACTS / "live_demo_runtime"
-HOSTED_AITTA_MODEL = "openai/gpt-oss-120b"
+HOSTED_AITTA_MODEL = "Qwen/Qwen3.8-27B"
+MIN_HOSTED_MIDPOINT_TIMEOUT = 300.0
 SESSION_ID_RE = re.compile(r"\A[a-f0-9]{32}\Z")
 META_SCHEMA = "phase3_live_demo_session_meta_v1"
 CHECKPOINT_LENGTHS = {"midpoint": HALF_LENGTH, "end": FULL_LENGTH}
@@ -220,7 +221,8 @@ class DemoService:
                  recommender=None, replay_bank_mode="demo",
                  review_mode="aligned_two_topic",
                  provider_workers=8, diagnostics_workers=4,
-                 midpoint_generator=None, worked_example_generator=None):
+                 midpoint_generator=None, worked_example_generator=None,
+                 *, end_feedback_timeout=None):
         # Validate opt-in shadow wiring before any directory/pool/provider
         # side effects.
         if (practice_pool is None) != (practice_target_band is None):
@@ -296,6 +298,8 @@ class DemoService:
         self.provider_mode = provider_mode
         self.call_budget = call_budget
         self.provider_timeout = provider_timeout
+        self.end_feedback_timeout = (provider_timeout if end_feedback_timeout is None
+                                     else end_feedback_timeout)
         self.cache = None
         self._hosted_identity = None
         self.midpoint_generator = midpoint_generator
@@ -308,7 +312,8 @@ class DemoService:
             self.selector, self.generator = selector, generator
         elif provider_mode == "hosted":
             self.selector, self.generator = self._hosted_adapters(
-                jev_env_file, call_budget, provider_timeout)
+                jev_env_file, call_budget, provider_timeout,
+                end_feedback_timeout=self.end_feedback_timeout)
         else:
             self.selector, self.generator = None, None
         if midpoint_generator is not None:
@@ -436,7 +441,7 @@ class DemoService:
                 for mode, label in BANK_LABELS.items()]
 
     def _hosted_adapters(self, jev_env_file=None, call_budget=None,
-                         timeout=None):
+                         timeout=None, *, end_feedback_timeout=None):
         """Construct the hosted narrative provider once for the worker.
 
         Review-focus selection is deterministic rules for every demo
@@ -444,7 +449,7 @@ class DemoService:
         provider is selected through ``LLM_PROVIDER``: ``snowflake``
         uses the Snowflake SQL transport; the default ``aitta`` keeps
         the Aitta chat transport. The fixed Aitta model
-        ``HOSTED_AITTA_MODEL`` (GPT-OSS) applies only to Aitta;
+        ``HOSTED_AITTA_MODEL`` applies only to Aitta;
         Snowflake uses ``LLM_MODEL``. Credentials and endpoints still
         come from the environment or the root ``.env``. The deprecated
         ``jev_env_file`` argument is accepted for backward
@@ -460,11 +465,14 @@ class DemoService:
         # One credential read; the shallow copy gives the midpoint
         # adapter its own opener slot so each observer stays separate.
         midpoint_inner = copy.copy(inner)
+        midpoint_inner._timeout = max(timeout or 0, MIN_HOSTED_MIDPOINT_TIMEOUT)
         midpoint_inner._meta_local = threading.local()
         midpoint_inner._fallback_metadata = dict(inner._fallback_metadata)
         worked_inner = copy.copy(inner)
         worked_inner._meta_local = threading.local()
         worked_inner._fallback_metadata = dict(inner._fallback_metadata)
+        if end_feedback_timeout is not None:
+            inner._timeout = end_feedback_timeout
         native_generator = FullFeedbackAittaGenerator(inner)
         captures = self.root / "provider_captures"
         captures.mkdir(exist_ok=True)
@@ -2629,6 +2637,7 @@ class DemoService:
                             "used": self.cache.new_calls
                             if self.cache is not None else 0},
             "provider_timeout_seconds": self.provider_timeout,
+            "end_feedback_timeout_seconds": self.end_feedback_timeout,
             "artifact_recovery": artifact_recovery_provenance(),
             "diagnostics": self.diagnostics.state,
             "replay_bank_mode": self.replay_bank_mode,

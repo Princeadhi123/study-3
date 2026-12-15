@@ -142,10 +142,15 @@ is rejected.
 Aitta is configured separately through environment variables or the
 workspace-root `.env` file (`AITTA_API_KEY`, `AITTA_BASE_URL`, optional
 `AITTA_MODEL`) — not a Phase 3-local `.env`. Do not print or commit those
-values. The hosted demo pins `openai/gpt-oss-120b` in code
+values. The hosted demo pins `Qwen/Qwen3.8-27B` in code
 (`HOSTED_AITTA_MODEL` in `demo_service.py`); `AITTA_MODEL` still applies
 to standalone adapters built via `AittaGenerator.from_env()`, not to this
 demo.
+
+Hosted midpoint and end feedback get 300 seconds with the standard launch
+command. Midpoint uses the greater of 300 seconds and `--provider-timeout`.
+`--end-feedback-timeout` overrides only the end-feedback timeout, and
+worked-example calls still use `--provider-timeout` directly.
 
 Alternatively, set `LLM_PROVIDER=snowflake` with `SNOWFLAKE_ACCOUNT_HOST`,
 `SNOWFLAKE_PAT` and `LLM_MODEL` in the same environment or root `.env` to

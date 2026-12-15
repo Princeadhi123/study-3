@@ -1181,6 +1181,21 @@ class DemoApiCliTests(unittest.TestCase):
             self.run_main(["--review-mode", "legacy_single"])
             .call_args.kwargs["review_mode"], "legacy_single")
 
+    def test_end_feedback_timeout_flag_forwarding(self):
+        self.assertEqual(
+            self.run_main(["--providers", "hosted", "--provider-timeout", "120"])
+            .call_args.kwargs["end_feedback_timeout"], 300)
+        self.assertEqual(
+            self.run_main(["--providers", "hosted",
+                           "--end-feedback-timeout", "240"])
+            .call_args.kwargs["end_feedback_timeout"], 240)
+
+    def test_invalid_end_feedback_timeout_is_rejected(self):
+        for value in ("0", "inf", "nan"):
+            with self.subTest(value=value):
+                with self.assertRaises(SystemExit):
+                    demo_api.main(["--end-feedback-timeout", value])
+
 
 class WorkedExampleSelectionApiTests(ApiClientMixin, unittest.TestCase):
     """Teacher worked-example override endpoint over HTTP."""

@@ -5,7 +5,7 @@ from feedback_language import (
 
 FULL_FEEDBACK_SCHEMA = "phase3_full_feedback_generation_v2"
 FULL_FEEDBACK_PROMPT_VERSION = "aitta_feedback_with_practice_v16"
-FULL_FEEDBACK_MAX_TOKENS = 3072
+FULL_FEEDBACK_MAX_TOKENS = 4096
 FULL_FEEDBACK_SECTION_MAX_CHARS = 2000
 FULL_FEEDBACK_SECTION_KEYS = (
     "assessment_summary", "observed_strengths", "review_focus", "next_steps")
