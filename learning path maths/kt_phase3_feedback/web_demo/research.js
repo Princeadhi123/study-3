@@ -30,6 +30,62 @@ function exportScenarioCatalog(library, rows) {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 }
 
+function exportFeedbackMessage(message, source, execution, promptVersion) {
+  if (!message) return null;
+  const metadata = execution?.metadata;
+  return {
+    source,
+    model: execution?.model_version || metadata?.model_version || null,
+    prompt_version: metadata?.prompt_version || promptVersion || null,
+    reused: execution?.reused ?? null,
+    sections: message.sections?.length ? message.sections.map((section) => ({
+      kind: section.kind,
+      title: englishFeedbackText(section.title),
+      text: englishFeedbackText(section.text),
+    })) : (message.text ? [{text: englishFeedbackText(message.text)}] : []),
+  };
+}
+
+async function buildReplayFeedbackExport(run) {
+  const cases = [];
+  for (const row of run.cases) {
+    const result = {
+      scenario_id: row.scenario_id,
+      case_name: row.display_name,
+      status: row.status,
+      midpoint: null,
+      end: null,
+    };
+    if (row.status === "complete") {
+      const detail = await api(`/api/teacher/replays/${run.id}/cases/${row.scenario_id}`);
+      const midpoint = detail.checkpoints.midpoint || {};
+      const end = detail.checkpoints.end || {};
+      const review = end.student_review || end.baseline_student;
+      const midpointGenerated = midpoint.phrasing_job?.status === "ready"
+        && midpoint.provider_draft;
+      result.midpoint = midpointGenerated
+        ? exportFeedbackMessage(midpoint.provider_draft, "provider",
+            midpoint.phrasing_job.execution, midpoint.phrasing_job.prompt_version)
+        : exportFeedbackMessage(midpoint.student_message
+            || midpoint.baseline_student?.message, "baseline");
+      const endExecution = detail.provider_job?.executions?.student?.generator;
+      result.end = exportFeedbackMessage(review?.message,
+        row.provider_status === "ready" ? "provider" : "baseline",
+        endExecution, review?.trace?.generation_prompt_version);
+    }
+    cases.push(result);
+  }
+  return {
+    schema: "phase3_replay_english_feedback_view_v1",
+    note: "Reviewer copy: known topic labels rendered in English. Use raw case exports to evaluate original wording or language adherence.",
+    run_id: run.id,
+    report_sha256: run.report_sha256,
+    provider_mode: run.provider_mode,
+    feedback_variant: run.feedback_variant,
+    cases,
+  };
+}
+
 function initResearchWorkspace({mountDetail, getConfig}) {
   const nav = document.querySelector(".workspace-nav");
   if (nav.dataset.ready) return;
@@ -504,6 +560,32 @@ function initResearchWorkspace({mountDetail, getConfig}) {
       const actions = el("div", null, "replay-toolbar");
       const download = el("a", "Export run & changes", "ghost small");
       download.href = `/api/teacher/replays/${run.id}/export`; download.download = ""; actions.append(download);
+      if (run.completed > 0 && !["queued", "running", "cancelling"].includes(run.status)) {
+        const status = el("span", null, "meta small");
+        status.setAttribute("role", "status");
+        const feedback = button("Export English feedback", async () => {
+          feedback.disabled = true;
+          status.textContent = "Preparing feedback export...";
+          try {
+            const data = await buildReplayFeedbackExport(run);
+            const href = URL.createObjectURL(new Blob(
+              [JSON.stringify(data, null, 2) + "\n"], {type: "application/json"}));
+            const link = el("a");
+            link.href = href;
+            link.download = `replay_${run.id}_english_feedback.json`;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(href), 1000);
+            status.textContent = "Feedback export ready.";
+          } catch (err) {
+            status.textContent = "Feedback export failed. Please try again.";
+          } finally {
+            feedback.disabled = false;
+          }
+        }, "ghost small");
+        actions.append(feedback, status);
+      }
       if (["queued", "running", "cancelling"].includes(run.status)) {
         const stop = button("Stop after current scenario", async () => {
           stop.disabled = true;

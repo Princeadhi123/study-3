@@ -562,6 +562,12 @@ real-learner validation.
    result or the complete batch record. **Stop after current scenario** lets admitted
    provider/model work finish and prevents further cases from starting.
 
+Open a finished batch in **Replay history** and choose **Export English
+feedback** for a separate JSON reviewer copy of its midpoint and end feedback
+text. Known topic labels are displayed in English, regardless of provider.
+Use the raw case exports to evaluate original wording or language adherence;
+the reviewer copy does not change requests, saved drafts, or raw exports.
+
 Original answers default to `artifacts/assessment_pipeline_20261001.json`; override
 with `--replay-source PATH`. Its raw-file hash must match the selected report's
 source hash, and its bank, question order, indices, and observed totals must agree.

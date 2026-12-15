@@ -1556,6 +1556,35 @@ class ResearchBrowserTests(unittest.TestCase):
         self.assertEqual(b.js(rendered), expected)
         self.assertFalse(b.js(
             f"document.querySelector('{card} input, {card} button')"))
+        # fetch() on a blob: URL violates the page CSP, so the click stub
+        # reads the Blob captured by the createObjectURL hook instead.
+        b.js("window.feedbackExport = null; window.feedbackBlob = null; "
+             "const originalClick = HTMLAnchorElement.prototype.click; "
+             "const originalCreate = URL.createObjectURL.bind(URL); "
+             "URL.createObjectURL = (blob) => { window.feedbackBlob = blob; "
+             "return originalCreate(blob); }; "
+             "HTMLAnchorElement.prototype.click = function () { "
+             "if (!this.download.endsWith('_english_feedback.json')) "
+             "return originalClick.call(this); "
+             "window.feedbackBlob.text().then(t => { "
+             "window.feedbackExport = JSON.parse(t); }); }; "
+             "[...document.querySelectorAll('.run-record button')].find("
+             "n => n.textContent === 'Export English feedback').click()")
+        b.wait("window.feedbackExport !== null")
+        exported = b.js("window.feedbackExport")
+        self.assertEqual(exported["run_id"], run["id"])
+        self.assertEqual(len(exported["cases"]), 1)
+        exported_case = exported["cases"][0]
+        self.assertEqual(exported_case["scenario_id"], case["scenario_id"])
+        self.assertEqual(exported_case["midpoint"]["source"], "baseline")
+        self.assertEqual(
+            exported_case["midpoint"]["sections"],
+            [{k: s[k] for k in ("kind", "title", "text")}
+             for s in saved["sections"]])
+        self.assertTrue(exported_case["end"]["sections"])
+        self.assertEqual(b.js(
+            "exportFeedbackMessage({text: 'Prosenttilaskuja: 5 out of 10.'}, "
+            "'provider').sections[0].text"), "Percentages: 5 out of 10.")
         self.assertEqual(b.errors, [])
 
     def test_failed_replay_overview(self):
