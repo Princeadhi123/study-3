@@ -5885,14 +5885,19 @@ class ResearchBrowserTests(unittest.TestCase):
             {"title": "Assessment summary",
              "text": "Summary paragraph one.\n\nSummary paragraph two."},
             {"title": "Observed strengths",
-             "text": "Strengths narrative text."},
-            {"title": "Review focus", "text": "Focus narrative text."},
+             "text": "Prosenttilaskuja: 7 out of 10. "
+                    "Jaollisuus, tekij\u00e4t, alkuluvut: 8 out of 10."},
+            {"title": "Review focus",
+             "text": "Review Samanmuotoisten termien "
+                    "yhdist\u00e4misess\u00e4 and Murtolukujen "
+                    "kerto\u2011 ja jakolasku."},
             {"title": "Next steps", "text": "Steps narrative text."}]}
         host = "document.querySelector('#isolated-feedback-host')"
         b.js("const host = document.createElement('div');"
              "host.id = 'isolated-feedback-host';"
              "document.body.appendChild(host);"
-             f"renderStructuredFeedback(host, {json.dumps(payload)})")
+             f"renderStructuredFeedback(host, {json.dumps(payload)}, "
+             "{englishTopicLabels: true})")
         try:
             b.wait(f"{host}.childElementCount === 4")
             self.assertEqual(b.js(
@@ -5910,9 +5915,17 @@ class ResearchBrowserTests(unittest.TestCase):
                 ".map(n => [...n.querySelectorAll('p')]"
                 ".map(p => p.textContent))"),
                 [["Summary paragraph one.", "Summary paragraph two."],
-                 ["Strengths narrative text."],
-                 ["Focus narrative text."],
+                 ["Percentages: 7 out of 10. "
+                  "Divisibility, factors and primes: 8 out of 10."],
+                 ["Review Combining like terms and "
+                  "Fraction multiplication and division."],
                  ["Steps narrative text."]])
+            # Without the option the saved wording renders unchanged.
+            self.assertEqual(b.js(
+                f"(() => {{ const raw = document.createElement('div'); "
+                f"renderStructuredFeedback(raw, {json.dumps(payload)}); "
+                "return raw.querySelectorAll('.sec')[2].textContent; })()"),
+                payload["sections"][1]["text"])
             styles = b.js(
                 f"[...{host}.querySelectorAll('.feedback-section')]"
                 ".map(n => { const s = getComputedStyle(n); return {"

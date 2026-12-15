@@ -76,6 +76,18 @@ class DisplayTranslationTests(unittest.TestCase):
     def question_en(self, text):
         return self.js(f"englishQuestionText({json.dumps({'text': text})})")[0]
 
+    def test_feedback_text_localizes_saved_topic_aliases_only(self):
+        raw = ("murtolukujen kerto\u2011 ja jakolasku (9 out of 10); "
+               "Samanmuotoisten termien yhdist\u00e4m (5 out of 10); "
+               "Jaollisuus (7 out of 10). "
+               "Jaollisuuden, 3/4, and Maria stay unchanged.")
+        expected = ("Fraction multiplication and division (9 out of 10); "
+                    "Combining like terms (5 out of 10); "
+                    "Divisibility (7 out of 10). "
+                    "Jaollisuuden, 3/4, and Maria stay unchanged.")
+        self.assertEqual(
+            self.js(f"englishFeedbackText({json.dumps(raw)})")[0], expected)
+
     def test_literal_escape_algebra_prompts_translate_exactly(self):
         # Frozen warm prompts carry literal backslash-n pairs.
         escaped = ("Sievennä lauseke:\\n\\n5v + 2v",

@@ -145,15 +145,28 @@ function englishSkillName(name) {
     ? ENGLISH_SKILL_NAMES[name] : name;
 }
 
-const ENGLISH_MIDPOINT_PATTERN = new RegExp(
-  Object.keys(ENGLISH_SKILL_NAMES)
+// Saved provider wording can abbreviate, inflect or mistype a bank label.
+const ENGLISH_FEEDBACK_LABELS = new Map(Object.entries({
+  ...ENGLISH_SKILL_NAMES,
+  Jaollisuus: "Divisibility",
+  "Murtolukujen kerto\u2011 ja jakolasku": "Fraction multiplication and division",
+  "Samanmuotoisten termien yhdist\u00e4m": "Combining like terms",
+  "Samanmuotoisten termien yhdist\u00e4mine": "Combining like terms",
+  "Samanmuotoisten termien yhdist\u00e4mminen": "Combining like terms",
+  "Samanmuotoisten termien yhdist\u00e4mist\u00e4": "Combining like terms",
+  "Samanmuotoisten termien yhdist\u00e4miseen": "Combining like terms",
+  "Samanmuotoisten termien yhdist\u00e4misess\u00e4": "Combining like terms",
+}).map(([name, english]) => [name.toLowerCase(), english]));
+
+const ENGLISH_FEEDBACK_PATTERN = new RegExp(
+  "(?<![\\p{L}\\p{N}_])(?:" + [...ENGLISH_FEEDBACK_LABELS.keys()]
     .sort((a, b) => b.length - a.length)
     .map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|"), "g");
+    .join("|") + ")(?![\\p{L}\\p{N}_])", "giu");
 
-function englishMidpointText(value) {
-  return String(value ?? "").replace(
-    ENGLISH_MIDPOINT_PATTERN, (match) => ENGLISH_SKILL_NAMES[match]);
+function englishFeedbackText(value) {
+  return String(value ?? "").replace(ENGLISH_FEEDBACK_PATTERN,
+    (match) => ENGLISH_FEEDBACK_LABELS.get(match.toLowerCase()) ?? match);
 }
 
 const ENGLISH_MIDPOINT_TOPIC_DESCRIPTIONS = Object.freeze({
@@ -1427,7 +1440,8 @@ function visibleFeedbackNotice(value) {
   return HIDDEN_FEEDBACK_NOTICES.has(normalized) ? "" : value;
 }
 
-function renderStructuredFeedback(container, payload) {
+function renderStructuredFeedback(container, payload,
+                                  {englishTopicLabels = false} = {}) {
   if (!payload) return;
   if (payload.total && Array.isArray(payload.skills)
       && payload.skills.length) {
@@ -1451,11 +1465,12 @@ function renderStructuredFeedback(container, payload) {
     container.appendChild(doc);
     return;
   }
+  const wording = englishTopicLabels ? englishFeedbackText : (text) => text;
   (payload.sections || []).forEach((section) => {
     const box = el("div", null, "feedback-section");
-    if (section.title) box.appendChild(el("h3", section.title));
+    if (section.title) box.appendChild(el("h3", wording(section.title)));
     String(section.text || "").split("\n\n").forEach((part) => {
-      if (part) box.appendChild(el("p", part, "sec"));
+      if (part) box.appendChild(el("p", wording(part), "sec"));
     });
     container.appendChild(box);
   });
@@ -1832,14 +1847,14 @@ function studentPage() {
       if (section.title) {
         const box = el("section", null, "sec");
         box.appendChild(el("h3", section.title));
-        box.appendChild(el("p", englishMidpointText(section.text)));
+        box.appendChild(el("p", englishFeedbackText(section.text)));
         container.appendChild(box);
         if (section.kind === "encouragement") {
           renderMidpointSummary(container, message);
         }
         return;
       }
-      const p = el("p", englishMidpointText(section.text), "sec");
+      const p = el("p", englishFeedbackText(section.text), "sec");
       const kind = el("span", section.kind || "", "kind");
       p.prepend(kind, " ");
       container.appendChild(p);
@@ -1849,7 +1864,7 @@ function studentPage() {
     });
     if (!message.sections || !message.sections.length) {
       renderMidpointSummary(container, message);
-      container.appendChild(el("p", englishMidpointText(message.text || "")));
+      container.appendChild(el("p", englishFeedbackText(message.text || "")));
     }
   }
 
@@ -4342,7 +4357,9 @@ function createDetailView(root, options = {}) {
               "approval.", "meta fb-practice-note"));
     }
     const shown = el("div", null, "feedback-preview");
-    renderStructuredFeedback(shown, preview);
+    renderStructuredFeedback(shown, preview, {
+      englishTopicLabels: Boolean(detail.replay_execution) && !currentReleased
+        && delivery.preview_source !== "teacher_edited"});
     card.appendChild(shown);
     if (delivery.deterministic_preview
         && (wording.providerAuthored
@@ -4970,7 +4987,7 @@ function createDetailView(root, options = {}) {
         if (sections.length) {
           sections.forEach((section) => {
             if (section.title) box.appendChild(el("h4", section.title));
-            box.appendChild(el("p", englishMidpointText(section.text)));
+            box.appendChild(el("p", englishFeedbackText(section.text)));
             if (section.kind === "encouragement") {
               renderMidpointSummary(box, message);
             }
@@ -4978,7 +4995,7 @@ function createDetailView(root, options = {}) {
         } else {
           renderMidpointSummary(box, message);
           box.appendChild(el("p",
-            englishMidpointText(message.text || "")));
+            englishFeedbackText(message.text || "")));
         }
         card.appendChild(box);
         card.appendChild(el("p",
@@ -5160,7 +5177,7 @@ function createDetailView(root, options = {}) {
       const text = el("div", null, "midpoint-feedback-message");
       draft.sections.forEach((section) => {
         if (section.title) text.appendChild(el("h4", section.title));
-        text.appendChild(el("p", englishMidpointText(
+        text.appendChild(el("p", englishFeedbackText(
           section.text || "")));
         if (section.kind === "encouragement") {
           renderMidpointSummary(text, draft);
@@ -5171,7 +5188,7 @@ function createDetailView(root, options = {}) {
     }
     if (draft) {
       renderMidpointSummary(inner, draft);
-      inner.appendChild(el("p", englishMidpointText(
+      inner.appendChild(el("p", englishFeedbackText(
         draft.text || "")));
       return;
     }
@@ -5250,7 +5267,8 @@ function createDetailView(root, options = {}) {
           sections: savedReview.message.sections
             || (savedReview.message.text
                 ? [{text: savedReview.message.text}] : []),
-          review_examples: savedReview.review_examples});
+          review_examples: savedReview.review_examples},
+          {englishTopicLabels: Boolean(detail.replay_execution)});
         saved.appendChild(shown);
         const savedBaseline =
           (detail.checkpoints.end || {}).baseline_student;
@@ -5272,7 +5290,8 @@ function createDetailView(root, options = {}) {
             sections: savedBaseline.message.sections
               || (savedBaseline.message.text
                   ? [{text: savedBaseline.message.text}] : []),
-            review_examples: savedBaseline.review_examples});
+            review_examples: savedBaseline.review_examples},
+            {englishTopicLabels: Boolean(detail.replay_execution)});
           compare.appendChild(inner);
           saved.appendChild(compare);
         }
