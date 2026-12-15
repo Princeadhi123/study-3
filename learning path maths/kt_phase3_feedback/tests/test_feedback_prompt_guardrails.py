@@ -4,8 +4,10 @@ import unittest
 
 from feedback_language import (
     ASSESSMENT_FACT_INSTRUCTIONS, END_REPORTING_INSTRUCTIONS,
-    MATH_NOTATION_INSTRUCTIONS, MIDPOINT_REPORTING_INSTRUCTIONS,
+    FINAL_SECTION_OUTPUT_INSTRUCTIONS, MATH_NOTATION_INSTRUCTIONS,
+    MIDPOINT_REPORTING_INSTRUCTIONS,
     PLAIN_LANGUAGE_INSTRUCTIONS, PRACTICE_STATUS_INSTRUCTIONS,
+    PRE_REVEAL_BOUNDARY_INSTRUCTIONS,
     SECTION_OUTPUT_INSTRUCTIONS, WORKED_REVIEW_FIELDS,
     provider_math_context)
 from full_feedback import (
@@ -25,11 +27,11 @@ from worked_first_context import PROMPT_VERSION as WORKED_FIRST_PROMPT_VERSION
 
 class FeedbackPromptGuardrailTests(unittest.TestCase):
     def test_new_versions_isolate_previous_requests(self):
-        self.assertEqual(FULL_FEEDBACK_PROMPT_VERSION, "aitta_feedback_with_practice_v11")
-        self.assertEqual(MULTI_FULL_FEEDBACK_PROMPT_VERSION, "aitta_assessment_grounded_two_topic_feedback_v16")
-        self.assertEqual(WORKED_FIRST_PROMPT_VERSION, "aitta_worked_first_evidence_author_v14")
-        self.assertEqual(MIDPOINT_PROMPT_VERSION, "aitta_midpoint_check_in_v8")
-        self.assertEqual(SCOPED_PROMPT_VERSION, "aitta_selected_worked_example_v8")
+        self.assertEqual(FULL_FEEDBACK_PROMPT_VERSION, "aitta_feedback_with_practice_v16")
+        self.assertEqual(MULTI_FULL_FEEDBACK_PROMPT_VERSION, "aitta_assessment_grounded_two_topic_feedback_v22")
+        self.assertEqual(WORKED_FIRST_PROMPT_VERSION, "aitta_worked_first_evidence_author_v20")
+        self.assertEqual(MIDPOINT_PROMPT_VERSION, "aitta_midpoint_check_in_v11")
+        self.assertEqual(SCOPED_PROMPT_VERSION, "aitta_selected_worked_example_v12")
 
     def test_math_fidelity_reaches_every_generation_path(self):
         for instructions in (GROUNDED_WORKED_REVIEW_OUTPUT_INSTRUCTIONS,
@@ -37,6 +39,8 @@ class FeedbackPromptGuardrailTests(unittest.TestCase):
                              SCOPED_INSTRUCTIONS):
             with self.subTest(instructions=instructions[:40]):
                 self.assertIn(MATH_NOTATION_INSTRUCTIONS, instructions)
+                self.assertIn(PRE_REVEAL_BOUNDARY_INSTRUCTIONS,
+                              instructions)
         for instructions in (FULL_FEEDBACK_INSTRUCTIONS,
                              MULTI_FULL_FEEDBACK_INSTRUCTIONS,
                              MIDPOINT_INSTRUCTIONS):
@@ -73,8 +77,11 @@ class FeedbackPromptGuardrailTests(unittest.TestCase):
         narratives = (FULL_FEEDBACK_INSTRUCTIONS, MULTI_FULL_FEEDBACK_INSTRUCTIONS + GROUNDED_WORKED_REVIEW_OUTPUT_INSTRUCTIONS, WORKED_FIRST_INSTRUCTIONS, MIDPOINT_INSTRUCTIONS)
         for prompt in (*narratives, SCOPED_INSTRUCTIONS):
             self.assertLessEqual(len(prompt.split()), 320)
-        for prompt in narratives:
-            self.assertIn(SECTION_OUTPUT_INSTRUCTIONS, prompt)
+        for prompt in narratives[:-1]:
+            self.assertIn(FINAL_SECTION_OUTPUT_INSTRUCTIONS, prompt)
+            self.assertNotIn(SECTION_OUTPUT_INSTRUCTIONS, prompt)
+        self.assertIn(SECTION_OUTPUT_INSTRUCTIONS, MIDPOINT_INSTRUCTIONS)
+        self.assertNotIn(FINAL_SECTION_OUTPUT_INSTRUCTIONS, MIDPOINT_INSTRUCTIONS)
         for prompt in (narratives[1], WORKED_FIRST_INSTRUCTIONS, SCOPED_INSTRUCTIONS):
             self.assertIn(WORKED_REVIEW_FIELDS, prompt)
         for prompt in (FULL_FEEDBACK_INSTRUCTIONS, MULTI_FULL_FEEDBACK_INSTRUCTIONS + UNGROUNDED_WORKED_REVIEW_OUTPUT_INSTRUCTIONS, MIDPOINT_INSTRUCTIONS):

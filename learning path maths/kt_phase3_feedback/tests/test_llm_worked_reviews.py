@@ -401,7 +401,7 @@ class WorkedReviewWireTests(unittest.TestCase):
         self.assertEqual(context["schema"], WF_SCHEMA)
         self.assertEqual(context["prompt_version"], WF_PROMPT)
         self.assertEqual(WF_PROMPT,
-                         "aitta_worked_first_evidence_author_v14")
+                         "aitta_worked_first_evidence_author_v20")
         # The wire context carries one shared task description per
         # graph leaf; the 40 records still join only by ids.
         wf = context["worked_first_context"]

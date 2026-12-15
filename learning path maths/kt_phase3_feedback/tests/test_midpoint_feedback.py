@@ -96,7 +96,7 @@ class MidpointInputTests(unittest.TestCase):
         self.assertEqual(self.input["evidence"]["total"]["out_of"], 20)
 
     def test_prompt_version_v8_rejects_previous_requests(self):
-        self.assertEqual(PROMPT_VERSION, "aitta_midpoint_check_in_v8")
+        self.assertEqual(PROMPT_VERSION, "aitta_midpoint_check_in_v11")
         for stale in ("aitta_midpoint_check_in_v3",
                       "aitta_midpoint_check_in_v4",
                       "aitta_midpoint_check_in_v5",

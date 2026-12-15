@@ -48,7 +48,7 @@ Key contracts:
 - **Aitta** writes one shared student-facing draft through
   `FullFeedbackAittaGenerator`'s multi schema
   `phase3_multi_topic_feedback_generation_v2`, prompt
-  `aitta_assessment_grounded_two_topic_feedback_v16`. It receives observed
+  `aitta_assessment_grounded_two_topic_feedback_v22`. It receives observed
   aggregate evidence, the validated bundle and per-focus plans, the
   deterministic baseline, the grounded review cards (see below), and safe
   practice status/task descriptions — never the whole bank, raw responses,
@@ -144,7 +144,7 @@ Key contracts:
   picks and the aggregate `provider_job` provenance are preserved;
   only the card-level `worked_example_job` runs (schema
   `phase3_selected_worked_example_v2`, prompt
-  `aitta_selected_worked_example_v8`). The scoped request carries the
+  `aitta_selected_worked_example_v12`). The scoped request carries the
   question, its options, the recorded selected and correct answers,
   the card's `subtopic_id` and the shared `mathematical_task`
   description from the same `MATHEMATICAL_TASKS` mapping the
@@ -227,7 +227,7 @@ Key contracts:
   (`waiting_for_diagnostics`, which explains added latency) and then calls
   Aitta under a separate wire schema
   (`phase3_worked_first_feedback_generation_v1`, prompt
-  `aitta_worked_first_evidence_author_v14`, context version
+  `aitta_worked_first_evidence_author_v20`, context version
   `worked_first_assessment_research_context_v2`) carrying all 40 answered
   records with recorded/correct options, a descriptive
   membership-only concept graph, the selected review questions

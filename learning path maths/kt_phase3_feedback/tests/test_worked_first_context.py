@@ -63,14 +63,14 @@ class WorkedFirstContextTests(unittest.TestCase):
 
     def test_prompt_version_and_instruction_contract(self):
         self.assertEqual(PROMPT_VERSION,
-                         "aitta_worked_first_evidence_author_v14")
+                         "aitta_worked_first_evidence_author_v20")
         self.assertEqual(CONTEXT_VERSION,
                          "worked_first_assessment_research_context_v2")
         for needle in (
-                "KT is a pre-answer prediction",
+                "Scored answers outrank KT predictions",
                 "never show probabilities",
                 "not prerequisites",
-                "mathematical_task describes the item, not the learner"):
+                "Tasks describe items, not learners"):
             self.assertIn(needle, INSTRUCTIONS)
 
     def test_graph_leaves_carry_shared_task_descriptions(self):

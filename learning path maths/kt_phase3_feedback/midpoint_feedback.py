@@ -19,7 +19,7 @@ from feedback_language import (
 from full_feedback import FullFeedbackAittaGenerator, validate_full_reply
 
 SCHEMA = "phase3_midpoint_feedback_generation_v1"
-PROMPT_VERSION = "aitta_midpoint_check_in_v8"
+PROMPT_VERSION = "aitta_midpoint_check_in_v11"
 MESSAGE_VERSION = "phase3_student_midpoint_llm_v1"
 CANDIDATE_ID = "midpoint_check_in"
 MIDPOINT_MAX_TOKENS = 1536

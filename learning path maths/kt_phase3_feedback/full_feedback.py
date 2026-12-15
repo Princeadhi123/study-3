@@ -1,10 +1,10 @@
 from feedback_language import (
-    END_REPORTING_INSTRUCTIONS, PLAIN_LANGUAGE_INSTRUCTIONS,
-    PRACTICE_STATUS_INSTRUCTIONS, SECTION_OUTPUT_INSTRUCTIONS,
+    END_REPORTING_INSTRUCTIONS, FINAL_SECTION_OUTPUT_INSTRUCTIONS,
+    PLAIN_LANGUAGE_INSTRUCTIONS, PRACTICE_STATUS_INSTRUCTIONS,
     WORKED_REVIEW_ABSTENTION, WORKED_REVIEW_FIELDS, provider_math_context)
 
 FULL_FEEDBACK_SCHEMA = "phase3_full_feedback_generation_v2"
-FULL_FEEDBACK_PROMPT_VERSION = "aitta_feedback_with_practice_v11"
+FULL_FEEDBACK_PROMPT_VERSION = "aitta_feedback_with_practice_v16"
 FULL_FEEDBACK_MAX_TOKENS = 3072
 FULL_FEEDBACK_SECTION_MAX_CHARS = 2000
 FULL_FEEDBACK_SECTION_KEYS = (
@@ -17,14 +17,14 @@ FULL_FEEDBACK_INSTRUCTIONS = (
     "audience. Use the supplied evidence, action and practice; do not add "
     "topics, questions or solutions. Copy selected_candidate.candidate_id "
     "as candidate_id. Return only candidate_id and sections."
-    + SECTION_OUTPUT_INSTRUCTIONS
+    + FINAL_SECTION_OUTPUT_INSTRUCTIONS
     + PLAIN_LANGUAGE_INSTRUCTIONS
     + PRACTICE_STATUS_INSTRUCTIONS
     + END_REPORTING_INSTRUCTIONS)
 
 
 MULTI_FULL_FEEDBACK_SCHEMA = "phase3_multi_topic_feedback_generation_v2"
-MULTI_FULL_FEEDBACK_PROMPT_VERSION = "aitta_assessment_grounded_two_topic_feedback_v16"
+MULTI_FULL_FEEDBACK_PROMPT_VERSION = "aitta_assessment_grounded_two_topic_feedback_v22"
 MULTI_FEEDBACK_GUARDRAILS_VERSION = "application_owned_multi_feedback_v1"
 PROVIDER_FULL_NARRATIVE_GUARDRAILS_VERSION = (
     "provider_full_narrative_shape_checked_v2")
@@ -33,7 +33,7 @@ MULTI_FULL_FEEDBACK_INSTRUCTIONS = (
     "Use the supplied evidence, review bundle and actions. Do not change "
     "the focus or claim approval. Copy selected_candidate.candidate_id as "
     "candidate_id."
-    + SECTION_OUTPUT_INSTRUCTIONS
+    + FINAL_SECTION_OUTPUT_INSTRUCTIONS
     + PLAIN_LANGUAGE_INSTRUCTIONS
     + PRACTICE_STATUS_INSTRUCTIONS
     + END_REPORTING_INSTRUCTIONS)

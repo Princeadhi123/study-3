@@ -215,7 +215,11 @@ class FeedbackVariantTests(unittest.TestCase):
         self.assertEqual(detail["feedback_variant"], "worked_first")
         self.assertEqual(detail["provenance"]["feedback_variant"],
                          "worked_first")
+        self.assertNotIn("recorded_feedback_facts",
+                         detail["feedback_delivery"])
         preview = detail["feedback_delivery"]["preview"]
+        self.assertEqual(preview["sections"],
+                         review["message"]["sections"])
         self.assertEqual(preview["template_version"], WORKED_FIRST_TEMPLATE)
         self.assertEqual(preview["review_presentation_version"],
                          WORKED_FIRST_VERSION)
@@ -250,7 +254,7 @@ class FeedbackVariantTests(unittest.TestCase):
         self.assertEqual(qpayload["schema"],
                          "phase3_worked_first_feedback_generation_v1")
         self.assertEqual(qpayload["prompt_version"],
-                         "aitta_worked_first_evidence_author_v14")
+                         "aitta_worked_first_evidence_author_v20")
         self.assertEqual(qpayload,
                          generator.payloads[0])
         qmeta = qservice._load_meta(qsid)
@@ -551,8 +555,12 @@ class FeedbackVariantTests(unittest.TestCase):
 
     def test_grounded_cards_match_across_variants(self):
         results = self._grounded_variant_pair(
-            "hosted", generator_factory=FullStubGenerator,
-            provider_mode="hosted")
+            "hosted", provider_mode="hosted",
+            generator_factory=lambda: FullStubGenerator(sections={
+                **WORKED_SECTIONS,
+                "assessment_summary": "You answered 40 out of 40 and "
+                                      "mastered every topic.",
+                "next_steps": "No separate practice was selected."}))
         w, q = results["worked_first"], results["question_first"]
         self.assertEqual(w["generator"].payloads[0],
                          q["generator"].payloads[0])
@@ -562,11 +570,14 @@ class FeedbackVariantTests(unittest.TestCase):
         self._assert_variant_parity(results)
         w_sections = {s["kind"]: s["text"]
                       for s in w["preview"]["sections"]}
-        for kind, text in WORKED_SECTIONS.items():
-            if kind == "review_focus":
-                self.assertTrue(w_sections[kind].startswith(text))
-            else:
-                self.assertEqual(w_sections[kind], text)
+        self.assertEqual(w["preview"]["total"],
+                         {"correct": 38, "out_of": 40})
+        self.assertEqual(w_sections["assessment_summary"],
+                         "You answered 40 out of 40 and mastered every topic.")
+        self.assertEqual(w_sections["next_steps"],
+                         "No separate practice was selected.")
+        self.assertEqual(w["review"]["message"]["sections"][0]["text"],
+                         "You answered 40 out of 40 and mastered every topic.")
 
     def test_grounded_cards_match_across_variants_rules_mode(self):
         results = self._grounded_variant_pair(
@@ -684,7 +695,7 @@ class FeedbackVariantTests(unittest.TestCase):
             wf["concept_graph"]["relation"], "is_part_of_not_prerequisite")
         self.assertEqual(
             generator.payloads[0]["prompt_version"],
-            "aitta_worked_first_evidence_author_v14")
+            "aitta_worked_first_evidence_author_v20")
         self.assertEqual(
             generator.payloads[0]["schema"],
             "phase3_worked_first_feedback_generation_v1")
@@ -722,6 +733,22 @@ class FeedbackVariantTests(unittest.TestCase):
                       json.dumps(snap["feedback"]["end"]))
         self.assertTrue(wait_for(
             lambda: service._jobs_complete(sid)))
+
+    def test_recorded_practice_status_controls_preview(self):
+        section_kinds = tuple(STANDARD_TITLES)
+        with mock.patch("demo_service.multi_baseline_sections", side_effect=lambda *_:
+                        [{"kind": k, "title": STANDARD_TITLES[k], "text": "Baseline."}
+                         for k in section_kinds]):
+            for activities, expected in (
+                ([{"status": "abstained"}], "No separate practice activity is available."),
+                ([{"status": "selected", "question": {"text": "Practice"}}],
+                 "If your teacher approves, try the separate practice activity shown below."),
+            ):
+                preview = {"total": {"correct": 13, "out_of": 40},
+                           "practice_activities": activities, "practice": activities[0]}
+                DemoService._render_recorded_feedback(preview, {}, [])
+                self.assertIn("You answered 13 out of 40", preview["text"])
+                self.assertTrue(preview["text"].endswith(expected))
 
 
 class ReplayVariantTests(unittest.TestCase):

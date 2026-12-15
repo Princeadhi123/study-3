@@ -55,7 +55,7 @@ from full_feedback import (
     FULL_FEEDBACK_SECTION_KEYS, FULL_FEEDBACK_SECTION_TITLES,
     MULTI_FULL_FEEDBACK_INSTRUCTIONS,
     MULTI_FULL_FEEDBACK_PROMPT_VERSION,
-    structured_sections)
+    multi_baseline_sections, structured_sections)
 from live_diagnostics import LiveDiagnostics
 from mcq_service import HALF_LENGTH, FULL_LENGTH, MCQSessionService
 from midpoint_feedback import (
@@ -101,6 +101,7 @@ SIMULATION_PROFILES = (
 PUBLIC_QUESTION_KEYS = (
     "skill_id", "text", "options")
 TEMPLATE_VERSION = "phase3_student_feedback_template_v1"
+RECORDED_FEEDBACK_FACTS = "recorded_feedback_facts_v1"
 FEEDBACK_VARIANTS = ("question_first", "worked_first")
 WORKED_FIRST_VERSION = "worked_first_full_feedback_v1"
 WORKED_FIRST_TEMPLATE_VERSION = (
@@ -1023,6 +1024,10 @@ class DemoService:
                     "status": "unavailable",
                     "message": PRACTICE_STATUS_MESSAGES["unavailable"],
                     "notice": None, "question": None}
+        # Preserve the rendering of sessions from the recorded-facts run.
+        if (grounded and meta.get("feedback_fact_policy")
+                == RECORDED_FEEDBACK_FACTS):
+            self._render_recorded_feedback(preview, evidence, originals)
         if grounded:
             if meta.get("feedback_variant") == "worked_first":
                 preview["template_version"] = WORKED_FIRST_TEMPLATE_VERSION
@@ -1048,6 +1053,30 @@ class DemoService:
                 return question_first_preview(preview)
             return preview
         return preview
+
+    @staticmethod
+    def _render_recorded_feedback(preview, evidence, candidates):
+        examples = preview.get("review_examples", [])
+        sections = multi_baseline_sections(evidence, candidates, examples)
+        sections[0]["text"] = (
+            f"You answered {preview['total']['correct']} out of "
+            f"{preview['total']['out_of']} questions correctly.")
+        next_steps = sections[-1]
+        if any(card.get("explanation_source") == "provider" for card in examples):
+            next_steps["text"] = next_steps["text"].replace(
+                "checked worked steps", "worked explanations")
+        activities = preview.get("practice_activities") or [preview["practice"]]
+        count = sum(card.get("status") == "selected" and bool(card.get("question"))
+                    for card in activities)
+        if count:
+            follow_up = ("If your teacher approves, try the separate practice "
+                         + ("activity" if count == 1 else "activities")
+                         + " shown below.")
+        else:
+            follow_up = "No separate practice activity is available."
+        next_steps["text"] += "\n\n" + follow_up
+        preview["sections"] = sections
+        preview["text"] = "\n\n".join(section["text"] for section in sections)
 
     def _deterministic_preview(self, meta):
         """Teacher-only reference preview of the stored deterministic
@@ -2809,6 +2838,8 @@ class DemoService:
                 "released_feedback": None,
                 "released_at": None,
                 "reviewer_label": None}
+            if meta.get("feedback_fact_policy") == RECORDED_FEEDBACK_FACTS:
+                delivery["recorded_feedback_facts"] = True
             edit = meta.get("feedback_edit")
             if edit is not None:
                 delivery["preview_source"] = "teacher_edited"

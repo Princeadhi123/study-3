@@ -3,14 +3,14 @@ import copy
 import math
 
 from feedback_language import (
-    END_REPORTING_INSTRUCTIONS, PLAIN_LANGUAGE_INSTRUCTIONS,
-    PRACTICE_STATUS_INSTRUCTIONS, SECTION_OUTPUT_INSTRUCTIONS,
+    END_REPORTING_INSTRUCTIONS, FINAL_SECTION_OUTPUT_INSTRUCTIONS,
+    PLAIN_LANGUAGE_INSTRUCTIONS, PRACTICE_STATUS_INSTRUCTIONS,
     WORKED_REVIEW_FIELDS)
 from research_content_descriptions import MATHEMATICAL_TASKS
 
 CONTEXT_VERSION = "worked_first_assessment_research_context_v2"
 SCHEMA = "phase3_worked_first_feedback_generation_v1"
-PROMPT_VERSION = "aitta_worked_first_evidence_author_v14"
+PROMPT_VERSION = "aitta_worked_first_evidence_author_v20"
 WF_MAX_TOKENS = 5120
 KT_BOUNDARY = (
     "Experimental pre-answer predictions, not post-assessment mastery, "
@@ -21,15 +21,12 @@ KT_BOUNDARY = (
 GRAPH_RELATION = "is_part_of_not_prerequisite"
 
 INSTRUCTIONS = (
-    "Draft mathematics feedback for educator review. Address the learner. "
-    "Use scored answers first. KT is a pre-answer prediction: use it only "
-    "when consistent with scores; never show probabilities. Graph links "
-    "are not prerequisites; mathematical_task describes the item, not the "
-    "learner. Do not claim approval. "
-    "Return exactly candidate_id (copy selected_candidate.candidate_id), "
-    "sections, and worked_reviews (one entry per supplied review_example, "
-    "or [] if none)."
-    + SECTION_OUTPUT_INSTRUCTIONS
+    "Draft learner feedback for educator review. Scored answers outrank "
+    "KT predictions; never show probabilities. Graph links are not "
+    "prerequisites. Tasks describe items, not learners. Do not claim approval. "
+    "Return candidate_id (copy selected_candidate.candidate_id), sections, "
+    "and worked_reviews (one per review_example, or [])."
+    + FINAL_SECTION_OUTPUT_INSTRUCTIONS
     + PLAIN_LANGUAGE_INSTRUCTIONS
     + END_REPORTING_INSTRUCTIONS
     + PRACTICE_STATUS_INSTRUCTIONS

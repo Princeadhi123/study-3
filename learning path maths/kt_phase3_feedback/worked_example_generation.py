@@ -10,7 +10,7 @@ from full_feedback import (
     validate_worked_reviews)
 from research_content_descriptions import MATHEMATICAL_TASKS
 
-PROMPT_VERSION = "aitta_selected_worked_example_v8"
+PROMPT_VERSION = "aitta_selected_worked_example_v12"
 MAX_TOKENS = 2400
 INSTRUCTIONS = (
     "Draft teaching feedback in plain English for the single supplied "

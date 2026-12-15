@@ -1161,21 +1161,23 @@ class DemoServiceTests(unittest.TestCase):
         sid = self.finish_ready()
         view = self.service.teacher_session(sid)
         current = view["review_hashes"]["student"]
+        payload = {
+            "audience": "student",
+            "message_sha256": "0" * 64,
+            "judgments": self.judgments(), "note": ""}
         with self.assertRaises(ConflictError) as ctx:
-            self.service.add_review(sid, {
-                "audience": "student",
-                "message_sha256": "0" * 64,
-                "judgments": self.judgments(), "note": ""})
+            self.service.add_review(sid, payload)
         self.assertEqual(ctx.exception.current, current)
 
     def test_review_requires_completion_and_valid_judgments(self):
         created = self.create()
         sid, token = created["session_id"], created["student_token"]
         self.submit_n(sid, token, 20)
+        payload = {
+            "audience": "student", "message_sha256": "a" * 64,
+            "judgments": self.judgments(), "note": ""}
         with self.assertRaises(ValueError):
-            self.service.add_review(sid, {
-                "audience": "student", "message_sha256": "a" * 64,
-                "judgments": self.judgments(), "note": ""})
+            self.service.add_review(sid, payload)
         sid = self.finish_ready()
         view = self.service.teacher_session(sid)
         digest = view["review_hashes"]["student"]
@@ -1532,28 +1534,31 @@ class DemoServiceTests(unittest.TestCase):
         created = self.create()
         sid = created["session_id"]
         self.submit_n(sid, created["student_token"], 20)
+        payload = {
+            "message_sha256": "0" * 64,
+            "sections": self._edit_sections()}
         with self.assertRaises(ValueError):
-            self.service.save_feedback_edit(sid, {
-                "message_sha256": "0" * 64,
-                "sections": self._edit_sections()})
+            self.service.save_feedback_edit(sid, payload)
 
     def test_edit_stale_hash_and_extra_fields_rejected(self):
         sid, _ = self._completed()
         view = self.service.teacher_session(sid)
         sha = view["feedback_delivery"]["preview_sha256"]
+        payload = {
+            "message_sha256": "f" * 64,
+            "sections": self._edit_sections()}
         with self.assertRaises(ConflictError) as ctx:
-            self.service.save_feedback_edit(sid, {
-                "message_sha256": "f" * 64,
-                "sections": self._edit_sections()})
+            self.service.save_feedback_edit(sid, payload)
         self.assertEqual(ctx.exception.current, sha)
         for extra in ({"total": {"correct": 1, "out_of": 40}},
                       {"skills": []},
                       {"template_version": "x"},
                       {"feedback": {"end": "x"}}):
+            payload = {
+                "message_sha256": sha,
+                "sections": self._edit_sections(), **extra}
             with self.assertRaises(ValueError):
-                self.service.save_feedback_edit(sid, {
-                    "message_sha256": sha,
-                    "sections": self._edit_sections(), **extra})
+                self.service.save_feedback_edit(sid, payload)
         bad_sections = self._edit_sections()
         bad_sections["next_steps"] = 123
         with self.assertRaises(ValueError):
@@ -3722,7 +3727,7 @@ class WorkedFirstDiagnosticsWaitTests(unittest.TestCase):
             "worked_first_assessment_research_context_v2")
         self.assertEqual(
             meta["provider_job"]["prompt_versions"]["generation"],
-            "aitta_worked_first_evidence_author_v14")
+            "aitta_worked_first_evidence_author_v20")
         preview = service.teacher_session(sid)["feedback_delivery"][
             "preview"]
         self.assertNotIn("provider_context", json.dumps(preview))

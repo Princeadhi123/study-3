@@ -867,6 +867,14 @@ function restoreDocumentSelection(root, bookmark) {
 
 function endFeedbackSource(review, delivery, execution) {
   const trace = (review && review.trace) || {};
+  if (delivery && delivery.recorded_feedback_facts) {
+    return {
+      label: delivery.preview_source === "teacher_edited"
+        ? "Recorded assessment facts, then teacher-edited"
+        : "Recorded assessment facts",
+      partial: false,
+      providerAuthored: false};
+  }
   const source = trace.phrasing_source;
   const sectionSources = Object.values(trace.section_sources || {});
   const providerAuthored =
@@ -4013,14 +4021,18 @@ function createDetailView(root, options = {}) {
       if ((selReview.trace || {}).guardrails_version
           && delivery.preview_source !== "teacher_edited") {
         strip.appendChild(kv("Feedback safeguards",
+          !delivery.recorded_feedback_facts &&
           String((selReview.trace || {}).guardrails_version || "")
             .startsWith("provider_full_narrative_shape_checked_")
             ? "All four narrative sections are provider-drafted and " +
               "shape-checked, not fact-verified. Counts, selected " +
               "topics, answer keys, checked maths and practice cards " +
               "remain application-owned."
-            : "Strengths, review focus and next steps are " +
-              "application-owned." +
+            : (delivery.recorded_feedback_facts
+                 ? "Scores, review topics and practice status come " +
+                   "from recorded data."
+                 : "Strengths, review focus and next steps are " +
+                   "application-owned.") +
               (((preview && preview.review_examples) || []).some(
                 (e) => e.explanation_source === "provider")
                 ? " Worked explanations are AI-drafted and " +
@@ -4030,7 +4042,7 @@ function createDetailView(root, options = {}) {
                 : "")));
       }
     }
-    if (!endBusy && preview
+    if (!endBusy && preview && !delivery.recorded_feedback_facts
         && String((selReview && (selReview.trace || {})
                   .guardrails_version) || "")
            .startsWith("provider_full_narrative_shape_checked_")) {

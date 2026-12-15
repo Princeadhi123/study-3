@@ -248,7 +248,7 @@ Before approval the teacher can override the choice per focus from a
 digest-bound picker, which rebuilds only the replaced card and — in
 hosted mode — requests a fresh Aitta explanation and question-first
 scaffolding for the new question (scoped prompt
-`aitta_selected_worked_example_v8`), while the narrative, other cards
+`aitta_selected_worked_example_v12`), while the narrative, other cards
 and practice stay; saved wording edits
 inside that card are replaced, and the new preview must be approved
 again. Older sessions keep their recorded
@@ -279,7 +279,9 @@ updates.
 ### Feedback variants
 
 `aligned_two_topic` sessions carry an explicit per-session `feedback_variant`
-recorded at creation and never reinterpreted afterwards:
+recorded at creation and never reinterpreted afterwards. New hosted
+previews show the provider's draft alongside the recorded evidence for
+comparison; final release still requires educator approval.
 
 - `question_first` (default): the same full four-section narrative and
   provider context as worked-first — identical sections, counts,
@@ -313,7 +315,7 @@ recorded at creation and never reinterpreted afterwards:
   model diagnostics (status `waiting_for_diagnostics`), then calls Aitta
   with a distinct wire schema
   (`phase3_worked_first_feedback_generation_v1`, prompt
-  `aitta_worked_first_evidence_author_v14`) whose context contains all 40
+  `aitta_worked_first_evidence_author_v20`) whose context contains all 40
   answered assessment records with selected/correct options, a
   descriptive concept graph (content membership only — not prerequisite
   order), the selected review questions (recorded prompt, options,
@@ -369,8 +371,8 @@ recorded at creation and never reinterpreted afterwards:
   midpoint and end feedback; there is no phrase-based wording warning.
   Structural and security checks remain hard rejections. Wording is not
   fact-verified, and prompt instructions do not guarantee that internal
-  terminology never appears. Prompt versions (single-topic v11,
-  two-topic v16, midpoint v8, worked-first v14, selected worked-example v8)
+  terminology never appears. Prompt versions (single-topic v16,
+  two-topic v22, midpoint v11, worked-first v20, selected worked-example v12)
   distinguish new requests from prior captures. Existing captures remain
   unchanged; a fresh hosted call happens only when the user explicitly
   starts one.
@@ -720,7 +722,7 @@ Aitta (current `aligned_two_topic` mode):
   deterministic steps, explanations, reasoning questions, or the
   baseline sections), and safe per-topic practice status/task
   descriptions (prompt
-  `aitta_assessment_grounded_two_topic_feedback_v16`) — **no** raw bank or
+  `aitta_assessment_grounded_two_topic_feedback_v22`) — **no** raw bank or
   responses, answer indices, practice answer keys, raw practice
   question/options, or KT probabilities;
 - does not score or select questions or topics; it authors worked-review

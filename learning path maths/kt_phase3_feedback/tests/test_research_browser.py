@@ -4370,7 +4370,8 @@ class ResearchBrowserTests(unittest.TestCase):
         expected_waiting = (
             "Replay result · Question-first · Running. Original results "
             "remain unchanged. Waiting for model diagnostics before "
-            "Aitta can draft the feedback. This replay is not complete.")
+            "the provider can draft the feedback. This replay is not "
+            "complete.")
         expected_pending = (
             "Replay result · Question-first · Running. Original results "
             "remain unchanged. Feedback is still being prepared; this "
@@ -4442,7 +4443,8 @@ class ResearchBrowserTests(unittest.TestCase):
             self.service.replays.get(run_a["id"])["status"], "running")
         b.js(f"document.querySelector('.run-record[data-run-id=\"{run_a['id']}\"] .run-case').click()")
         b.wait(f"{notice}.textContent.includes('Waiting for model "
-               "diagnostics before Aitta can draft the feedback.')")
+               "diagnostics before the provider can draft the "
+               "feedback.')")
         assert_notice_stable_during_held_poll(expected_waiting)
         b.screenshot("qf_pending_diagnostics_desktop.png")
         b.viewport(390, 844)
@@ -4621,8 +4623,8 @@ class ResearchBrowserTests(unittest.TestCase):
         notice = ("document.querySelector("
                   "'#scenario-detail > p[role=\"status\"]')")
         b.wait(f"{notice}.textContent.includes('Waiting for model "
-               "diagnostics before Aitta can draft the feedback. "
-               "This replay is not complete.')")
+               "diagnostics before the provider can draft the "
+               "feedback. This replay is not complete.')")
         self.assertNotIn(WORKED_SECTIONS["observed_strengths"],
                          b.js(f"{detail}.textContent"))
         b.screenshot("worked_first_waiting_diagnostics_desktop.png")
@@ -4646,7 +4648,7 @@ class ResearchBrowserTests(unittest.TestCase):
         b.wait(f"{notice}.textContent.includes('Replay is complete')")
         detail_text = b.js(f"{detail}.textContent")
         self.assertIn("shape-checked, not fact-verified", detail_text)
-        self.assertIn("Aitta input", detail_text)
+        self.assertIn("Provider input", detail_text)
         b.screenshot("worked_first_wait_result_desktop.png")
         self.assert_no_overflow()
         b.viewport(390, 844)

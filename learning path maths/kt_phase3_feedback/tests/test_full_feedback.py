@@ -296,7 +296,7 @@ class FullFeedbackTests(unittest.TestCase):
 
     def test_prompt_version_v11_request_and_isolation(self):
         self.assertEqual(FULL_FEEDBACK_PROMPT_VERSION,
-                         "aitta_feedback_with_practice_v11")
+                         "aitta_feedback_with_practice_v16")
         for stale in ("aitta_feedback_with_practice_v2",
                       "aitta_feedback_with_practice_v3",
                       "aitta_feedback_with_practice_v4",
@@ -1049,7 +1049,7 @@ class MultiFullFeedbackTests(unittest.TestCase):
     def test_v16_prompt_wording_contract(self):
         self.assertEqual(
             self.full_input["prompt_version"],
-            "aitta_assessment_grounded_two_topic_feedback_v16")
+            "aitta_assessment_grounded_two_topic_feedback_v22")
         opener = RecordingOpener(
             wire_reply(candidate_id=self.bundle["candidate_id"]))
         reply = self._generator(opener).generate(self.full_input)
@@ -1067,7 +1067,7 @@ class MultiFullFeedbackTests(unittest.TestCase):
         user = json.loads(body["messages"][1]["content"])
         self.assertEqual(
             user["prompt_version"],
-            "aitta_assessment_grounded_two_topic_feedback_v16")
+            "aitta_assessment_grounded_two_topic_feedback_v22")
 
     def test_stale_prompt_versions_rejected_before_request(self):
         for stale in (
@@ -1083,7 +1083,10 @@ class MultiFullFeedbackTests(unittest.TestCase):
                 "aitta_assessment_grounded_two_topic_feedback_v12",
                 "aitta_assessment_grounded_two_topic_feedback_v13",
                 "aitta_assessment_grounded_two_topic_feedback_v14",
-                "aitta_assessment_grounded_two_topic_feedback_v15"):
+                "aitta_assessment_grounded_two_topic_feedback_v15",
+                "aitta_assessment_grounded_two_topic_feedback_v16",
+                "aitta_assessment_grounded_two_topic_feedback_v17",
+                "aitta_assessment_grounded_two_topic_feedback_v18"):
             with self.subTest(stale=stale):
                 payload = copy.deepcopy(self.full_input)
                 payload["prompt_version"] = stale
