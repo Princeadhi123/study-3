@@ -89,7 +89,7 @@ from worked_first_context import (
     build_worked_first_context)
 
 DEFAULT_ROOT = phase3_paths.ARTIFACTS / "live_demo_runtime"
-HOSTED_AITTA_MODEL = "Qwen/Qwen3.8-27B"
+HOSTED_AITTA_MODEL = "google/gemma-4-31b-it"
 MIN_HOSTED_MIDPOINT_TIMEOUT = 300.0
 SESSION_ID_RE = re.compile(r"\A[a-f0-9]{32}\Z")
 META_SCHEMA = "phase3_live_demo_session_meta_v1"

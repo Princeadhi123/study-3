@@ -14,7 +14,7 @@ from replay_provider_scenarios import CaptureCache
 FAKE_ENV = {"AITTA_API_KEY": "fake-aitta-test-key",
             "AITTA_BASE_URL": "https://aitta.example/v1"}
 EXPECTED_ENDPOINT = "https://aitta.example/v1/chat/completions"
-PINNED_MODEL = "Qwen/Qwen3.8-27B"
+PINNED_MODEL = "google/gemma-4-31b-it"
 
 
 def _blocked_open(self, request, timeout=None):
