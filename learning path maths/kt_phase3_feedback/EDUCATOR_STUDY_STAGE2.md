@@ -33,7 +33,8 @@ do not add it to Git or open it to public access.
 
 ## Share privately with reviewers
 
-Use separate local copies for Antti and Jo. A minimal reviewer copy needs only:
+Use separate local copies for Antti and Jo. The ready-to-send package is
+`artifacts/stage2_educator_reviewer_package_v7.zip`; it contains only:
 
 ```text
 educator_study_app.py
@@ -41,13 +42,18 @@ educator_study_rubric.py
 educator_study_store.py
 requirements-educator-study.txt
 artifacts/stage2_educator_packet_v7.json
-EDUCATOR_STUDY_STAGE2.md   (optional instructions)
+REVIEWER_GUIDE.md   (reviewer-facing instructions)
 ```
 
-Do **not** include `.env`, provider credentials, provider captures, replay
-outputs, the response database, exported responses, or Git internals. Send
-the package only through an approved private institutional channel because
-the packet contains original assessment items and keyed answers.
+Note the zip deliberately ships `REVIEWER_GUIDE.md`, not this document: this
+file names the comparison (GPT-5.4-authored versus deterministic) and the
+research questions, and handing it to reviewers would prime them to unmask
+the drafts instead of judging quality on merit. The reviewer guide uses
+neutral framing. Do **not** include `.env`, provider credentials, provider
+captures, replay outputs, the response database, exported responses, or Git
+internals. Send the package only through an approved private institutional
+channel because the packet contains original assessment items and keyed
+answers.
 
 On Windows, each reviewer can unpack the copy, open PowerShell in that
 folder, and run:
