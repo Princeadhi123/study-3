@@ -262,16 +262,19 @@ def _render_practice(item: dict) -> None:
                    "(shown for educator review; learners do not see it)")
 
 
-def _render_draft(draft: dict) -> None:
+def _render_draft(draft: dict, include_cards: bool = True) -> None:
     for section in draft.get("sections") or []:
         st.markdown(f"#### {_esc(section.get('title', ''))}")
         _body(section.get("text", ""))
     cards = draft.get("cards") or []
-    if cards:
+    if include_cards and cards:
         for card in cards:
             _render_card(card)
         st.caption("Explain your approach first. Use a hint if needed, "
                    "then reveal the worked explanation.")
+    elif cards:
+        st.caption("This draft's worked reviews are shown side by side in "
+                   "the comparison section below.")
     else:
         st.caption("No worked-example cards in this draft.")
     practice = draft.get("practice") or []
@@ -429,20 +432,32 @@ def _restore_widget(ns: str, answer_key: str, saved_answers: dict) -> str:
     return key
 
 
-def _render_card_comparison(case: dict, ns: str, saved_answers: dict) -> None:
+def _render_card_comparison(case: dict, ns: str, saved_answers: dict,
+                            order) -> None:
     positions = card_positions(case)
     if not positions:
         return
     st.subheader("Worked review comparison")
     st.caption(SECTION_TEXT["card"])
-    cards = {card["position"]: card
-             for card in case["end"]["deterministic"]["cards"]}
+    st.caption("These are the same worked reviews as inside the drafts "
+               "above, placed side by side here so you can compare them "
+               "directly.")
+    cards = {mode: {card["position"]: card
+                    for card in case["end"][mode].get("cards") or []}
+             for mode in ("deterministic", "hosted")}
+    by_side = {"a": order[0], "b": order[1]}
     pref_labels = dict(CARD_PREF_OPTIONS)
     flag_labels = dict(CARD_FLAG_OPTIONS)
     for position in positions:
-        card = cards[position]
         with st.container(border=True):
-            st.markdown(f"**{_esc(card.get('heading') or f'Item {position}')}**")
+            st.markdown(f"**Worked review \u2014 item {position}**")
+            col_a, col_b = st.columns(2)
+            for column, side in ((col_a, "a"), (col_b, "b")):
+                with column:
+                    st.markdown(f"*Draft {side.upper()}*")
+                    card = cards[by_side[side]].get(position)
+                    if card is not None:
+                        _render_card(card)
             key = _restore_widget(ns, card_pref_key(position), saved_answers)
             st.selectbox(
                 "Which draft's worked review is more useful for this learner?",
@@ -554,17 +569,21 @@ def _collect_answers(ns: str, case: dict) -> dict:
 
 
 
-def _render_form(case: dict, ns: str, saved_answers: dict) -> bool:
+def _render_form(case: dict, ns: str, saved_answers: dict, order) -> bool:
     with st.form(key=f"form::{ns}"):
-        st.markdown("**End feedback — rate each draft on its own merits**")
         st.caption(SECTION_TEXT["end"])
         st.info("Partial progress is allowed. Press **Save responses and keep "
                 "progress** at the bottom before changing tabs or closing "
-                "the browser.")
+                "the browser. Worked reviews are compared side by side further "
+                "down; you may want to read them before finalising these ratings.")
         col_a, col_b = st.columns(2)
-        for column, side in ((col_a, "a"), (col_b, "b")):
+        for column, side, mode in (
+                (col_a, "a", order[0]), (col_b, "b", order[1])):
             with column:
-                st.markdown(f"**Draft {side.upper()}**")
+                with st.container(border=True):
+                    st.markdown(f"### Draft {side.upper()}")
+                    _render_draft(case["end"][mode], include_cards=True)
+                st.markdown(f"**Rate Draft {side.upper()}**")
                 for field in END_FIELDS:
                     _field_widget(ns, f"end.{side}.{field.id}",
                                   field, saved_answers)
@@ -572,7 +591,7 @@ def _render_form(case: dict, ns: str, saved_answers: dict) -> bool:
         st.caption(SECTION_TEXT["pair"])
         for field in PAIR_FIELDS:
             _field_widget(ns, f"pair.{field.id}", field, saved_answers)
-        _render_card_comparison(case, ns, saved_answers)
+        _render_card_comparison(case, ns, saved_answers, order)
         _render_practice_review(case, ns, saved_answers)
         _render_kt_review(case, ns, saved_answers)
         note_key = f"{ns}::note"
@@ -602,17 +621,14 @@ def _render_case(case: dict, store: ResponseStore, packet_id: str,
     st.subheader("End feedback | question-first")
     _render_assessment_results(case)
     order = side_order(reviewer_code, case["priority"])
-    col_a, col_b = st.columns(2)
-    for column, side, mode in (
-            (col_a, "a", order[0]), (col_b, "b", order[1])):
-        with column:
-            with st.container(border=True):
-                st.markdown(f"### Draft {side.upper()}")
-                _render_draft(case["end"][mode])
     answers = payload["answers"] if payload else {}
-    if _render_form(case, ns, answers):
-        _save_answers(store, packet_id, reviewer_code, case,
-                      _collect_answers(ns, case))
+    if _render_form(case, ns, answers, order):
+        updated = _collect_answers(ns, case)
+        if updated:
+            _save_answers(store, packet_id, reviewer_code, case, updated)
+        else:
+            st.warning("Nothing to save yet: answer at least one question "
+                       "before saving. Empty saves are not recorded.")
 
 
 def _collect_graph_answers(ns: str, graph_review: dict) -> dict:
@@ -693,6 +709,10 @@ def _render_graph_review(graph_review: dict, store: ResponseStore,
         submitted = st.form_submit_button("Save graph review")
     if submitted:
         updated = _collect_graph_answers(ns, graph_review)
+        if not updated:
+            st.warning("Nothing to save yet: answer at least one question "
+                       "before saving. Empty saves are not recorded.")
+            return
         try:
             validate_graph_answers(updated, graph_review)
         except ValueError as exc:

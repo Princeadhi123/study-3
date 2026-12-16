@@ -79,6 +79,10 @@ return contains only your judgments, not the items.
 
 ## Problems?
 
+The app works in any modern browser. If the page ever freezes or crashes in
+Chrome in particular, simply open the same address in a different browser —
+your progress is unaffected either way.
+
 If anything does not work — installation errors, the app does not start,
 something looks wrong in a case — contact the researcher who sent you this
 package rather than spending time debugging. A screenshot helps.
