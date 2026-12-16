@@ -24,9 +24,8 @@ frozen artifacts.
   Gemini review input - not independent educator validation; no model
   version is known and no LLM authority is granted or expanded.
 - **v1 (preserved):** `artifacts/bounded_content_graph_20261006/` - the
-  original hypothesis graph authored by `research_content_catalog.py`,
-  including its rendered `index.html`, kept byte-for-byte unchanged. Render
-  it again with `--capture artifacts/bounded_content_graph_20261006`.
+  original hypothesis graph authored by `research_content_catalog.py`.
+  Rendered HTML artifacts are derived files and are not retained.
 
 ## Exact source scope
 
@@ -68,19 +67,12 @@ no responses, no KT output, and no student data.
 
 ## View
 
-The rendered v3 page already exists; open it locally (no network
-resources):
-
-```text
-artifacts/bounded_content_graph_v3_20261007/index.html
-```
-
-To re-render after an approved future capture change, pass a NEW output
-path - the renderer refuses to overwrite any existing file:
+Rendered HTML artifacts were removed as unneeded derived files. To inspect a
+graph locally, render a new private copy from the preserved capture:
 
 ```bash
-python research_content_graph.py --output artifacts/bounded_content_graph_v3_20261007/index_v4.html
+python research_content_graph.py --output artifacts/bounded_content_graph_v3_20261007/index.html
 ```
 
-Running without `--output` stops with a refusal because the default
-`index.html` is present.
+The renderer refuses to overwrite an existing file; pass a new output path
+for any later capture revision. Do not commit generated HTML.

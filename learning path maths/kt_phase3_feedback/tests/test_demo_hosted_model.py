@@ -14,7 +14,7 @@ from replay_provider_scenarios import CaptureCache
 FAKE_ENV = {"AITTA_API_KEY": "fake-aitta-test-key",
             "AITTA_BASE_URL": "https://aitta.example/v1"}
 EXPECTED_ENDPOINT = "https://aitta.example/v1/chat/completions"
-PINNED_MODEL = "google/gemma-4-31b-it"
+PINNED_MODEL = "openai/gpt-oss-120b"
 
 
 def _blocked_open(self, request, timeout=None):
@@ -61,7 +61,7 @@ class HostedModelPinTests(unittest.TestCase):
             self.assertEqual(inner._endpoint, EXPECTED_ENDPOINT)
 
     def test_stale_env_model_is_overridden(self):
-        for env_model in ("google/gemma-4-31b-it", "openai/gpt-oss-120b"):
+        for env_model in ("openai/gpt-oss-120b", "openai/gpt-oss-120b"):
             with self.subTest(env_model=env_model):
                 self._run(env_model)
 

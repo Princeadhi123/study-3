@@ -22,7 +22,7 @@ SCHEMA = "phase3_midpoint_feedback_generation_v1"
 PROMPT_VERSION = "aitta_midpoint_check_in_v11"
 MESSAGE_VERSION = "phase3_student_midpoint_llm_v1"
 CANDIDATE_ID = "midpoint_check_in"
-MIDPOINT_MAX_TOKENS = 1536
+MIDPOINT_MAX_TOKENS = 2048
 ANSWERED_COUNT = 20
 ASSESSMENT_LENGTH = 40
 
