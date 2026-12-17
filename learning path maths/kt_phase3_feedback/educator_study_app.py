@@ -65,6 +65,7 @@ from educator_study_store import (
     DATABASE_URL_ENV,
     DB_ENV,
     DEFAULT_DB,
+    REVIEWERS,
     STORE_ERRORS,
     ResponseStore,
     open_store,
@@ -74,8 +75,6 @@ from educator_study_store import (
 HERE = Path(__file__).resolve().parent
 DEFAULT_PACKET = HERE / "artifacts" / "stage2_educator_packet_v7.json"
 PACKET_ENV = "STUDY3_EDUCATOR_PACKET"
-
-REVIEWERS = ("Antti", "Jo", "Prince")
 
 ANSWER_FIELD_KEYS = (
     [f"end.{side}.{field.id}" for side in ("a", "b") for field in END_FIELDS]

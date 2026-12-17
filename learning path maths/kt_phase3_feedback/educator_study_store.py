@@ -33,6 +33,9 @@ DB_ENV = "STUDY3_EDUCATOR_DB"
 DATABASE_URL_ENV = "STUDY3_EDUCATOR_DATABASE_URL"
 PG_TABLE = "educator_responses"
 
+# Draft order is counterbalanced by these exact names.
+REVIEWERS = ("Antti", "Jo", "Prince")
+
 STORE_ERRORS: tuple[type[BaseException], ...] = (OSError, sqlite3.Error)
 if psycopg is not None:
     STORE_ERRORS += (psycopg.Error,)
@@ -121,7 +124,13 @@ class ResponseStore:
 
     def save(self, packet_id: str, reviewer_code: str, case_id: str,
              priority: int, answers: dict) -> None:
-        payload = _payload(reviewer_code, case_id, priority, answers)
+        self.save_payload(packet_id, reviewer_code,
+                          _payload(reviewer_code, case_id, priority, answers))
+
+    def save_payload(self, packet_id: str, reviewer_code: str,
+                     payload: dict) -> None:
+        """Upsert a complete payload as-is (used when importing exports)."""
+        case_id, priority = payload["case_id"], payload["priority"]
         conn = self._connect()
         try:
             conn.execute(
@@ -216,15 +225,22 @@ class PostgresResponseStore:
 
     def save(self, packet_id: str, reviewer_code: str, case_id: str,
              priority: int, answers: dict) -> None:
-        payload = _payload(reviewer_code, case_id, priority, answers)
+        self.save_payload(packet_id, reviewer_code,
+                          _payload(reviewer_code, case_id, priority, answers))
+
+    def save_payload(self, packet_id: str, reviewer_code: str,
+                     payload: dict) -> None:
+        """Upsert a complete payload as-is (used when importing exports)."""
         self._run(lambda cur: cur.execute(
             f"INSERT INTO {PG_TABLE} "
-            "(packet_id, reviewer_code, case_id, priority, payload) "
-            "VALUES (%s, %s, %s, %s, %s) "
+            "(packet_id, reviewer_code, case_id, priority, payload, saved_at) "
+            "VALUES (%s, %s, %s, %s, %s, %s) "
             "ON CONFLICT (packet_id, reviewer_code, case_id) "
             "DO UPDATE SET priority = excluded.priority, "
-            "payload = excluded.payload, saved_at = now()",
-            (packet_id, reviewer_code, case_id, priority, Jsonb(payload))))
+            "payload = excluded.payload, saved_at = excluded.saved_at",
+            (packet_id, reviewer_code, payload["case_id"],
+             payload["priority"], Jsonb(payload),
+             datetime.fromisoformat(payload["saved_at"]))))
 
     def close(self) -> None:
         with self._lock:
