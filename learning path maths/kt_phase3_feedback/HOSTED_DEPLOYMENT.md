@@ -52,7 +52,8 @@ counterbalanced by name; the app refuses unknown names).
 2. Go to <https://share.streamlit.io>, sign in with GitHub, **Create app →
    Deploy a public app from GitHub**.
    - Repository: `Princeadhi123/study-3`, branch `master`
-   - Main file path: `learning path maths/kt_phase3_feedback/educator_study_app.py`
+   - Main file path: `educator_review_app.py` (a small launcher at the repo
+     root; Streamlit Cloud cannot handle the space in `learning path maths`)
    - App URL: choose a subdomain, e.g. `study3-educator-review`
 3. Open **Advanced settings**:
    - Python version: **3.13**
@@ -68,7 +69,7 @@ counterbalanced by name; the app refuses unknown names).
    Prince = "code-for-prince"
    ```
 
-4. **Deploy**. Streamlit installs `requirements.txt` from the app's folder
+4. **Deploy**. Streamlit installs the repo-root `requirements.txt`
    (Streamlit + psycopg).
 
 Secrets can be changed later under the app's **Settings → Secrets**; the

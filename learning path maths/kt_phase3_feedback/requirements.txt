@@ -1,5 +1,0 @@
-# Streamlit Community Cloud installs this file (it sits next to the entry
-# point educator_study_app.py). psycopg is only needed for the hosted
-# Supabase/Postgres backend.
-streamlit==1.55.0
-psycopg[binary]==3.2.10

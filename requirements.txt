@@ -1,0 +1,5 @@
+# Dependencies for the educator review app on Streamlit Community Cloud
+# (entry point: educator_review_app.py). Kept at the repository root because
+# Streamlit Cloud cannot handle the space in "learning path maths".
+streamlit==1.55.0
+psycopg[binary]>=3.2.10,<4
