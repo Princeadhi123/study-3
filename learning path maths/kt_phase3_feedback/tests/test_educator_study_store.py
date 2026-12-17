@@ -1,10 +1,23 @@
 """Tests for the educator study response store and draft side ordering."""
 import json
+import os
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 
-from educator_study_store import ResponseStore, side_order
+from educator_study_store import (
+    PostgresResponseStore,
+    ResponseStore,
+    open_store,
+    psycopg,
+    side_order,
+)
+
+# Postgres tests run only against a disposable database, e.g.
+#   docker run -d -e POSTGRES_PASSWORD=pw -p 55432:5432 postgres:16
+#   STUDY3_TEST_DATABASE_URL=postgresql://postgres:pw@127.0.0.1:55432/postgres
+PG_TEST_URL = os.environ.get("STUDY3_TEST_DATABASE_URL")
 
 PACKET = "packet-test"
 CODE = "REV-test"
@@ -87,6 +100,20 @@ class ResponseStoreTests(unittest.TestCase):
         self.assertFalse((repo_dir / "responses-test.sqlite3").exists())
         self.assertFalse((repo_dir / "nested").exists())
 
+    def test_load_all_groups_by_reviewer(self):
+        store = ResponseStore(self.db)
+        store.save(PACKET, CODE, "case-1", 1, {"pair.preference": "a"})
+        store.save(PACKET, "OTHER", "case-2", 2, {"pair.preference": "b"})
+        store.save("packet-2", CODE, "case-1", 1, {"pair.preference": "tie"})
+        everything = store.load_all(PACKET)
+        self.assertEqual(sorted(everything), sorted([CODE, "OTHER"]))
+        self.assertEqual(list(everything["OTHER"]), ["case-2"])
+        self.assertEqual(store.load_all("packet-3"), {})
+
+    def test_open_store_defaults_to_sqlite(self):
+        self.assertIsInstance(open_store(None, self.db), ResponseStore)
+        self.assertIsInstance(open_store("", self.db), ResponseStore)
+
     def test_payload_is_sorted_exportable_json(self):
         store = ResponseStore(self.db)
         store.save(PACKET, CODE, "case-9", 9, {"pair.preference": "a"})
@@ -96,6 +123,45 @@ class ResponseStoreTests(unittest.TestCase):
         self.assertEqual([row["case_id"] for row in ordered],
                          ["case-3", "case-9"])
         json.dumps(ordered)  # payload stays JSON-serialisable
+
+
+@unittest.skipUnless(PG_TEST_URL and psycopg is not None,
+                     "set STUDY3_TEST_DATABASE_URL to a disposable Postgres")
+class PostgresResponseStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.store = PostgresResponseStore(PG_TEST_URL)
+        self.addCleanup(self.store.close)
+        self.packet = f"packet-{uuid.uuid4().hex}"
+
+    def test_round_trip_update_and_separation(self):
+        store = self.store
+        store.save(self.packet, CODE, "case-1", 1, {"pair.preference": "a"})
+        store.save(self.packet, CODE, "case-1", 1, {"pair.preference": "b"})
+        store.save(self.packet, "OTHER", "case-1", 1,
+                   {"pair.preference": "tie", "note": "ä ö ✓"})
+        reopened = PostgresResponseStore(PG_TEST_URL)
+        self.addCleanup(reopened.close)
+        mine = reopened.load(self.packet, CODE)
+        self.assertEqual(list(mine), ["case-1"])
+        self.assertEqual(mine["case-1"]["answers"], {"pair.preference": "b"})
+        self.assertEqual(mine["case-1"]["side_order"],
+                         dict(zip(("a", "b"), side_order(CODE, 1))))
+        everything = reopened.load_all(self.packet)
+        self.assertEqual(sorted(everything), sorted([CODE, "OTHER"]))
+        self.assertEqual(everything["OTHER"]["case-1"]["answers"]["note"],
+                         "ä ö ✓")
+        self.assertEqual(reopened.load(f"{self.packet}-x", CODE), {})
+
+    def test_reconnects_after_dropped_connection(self):
+        self.store.save(self.packet, CODE, "case-1", 1, {"x": 1})
+        self.store._conn.close()  # simulate the pooler dropping us
+        self.assertEqual(list(self.store.load(self.packet, CODE)),
+                         ["case-1"])
+
+    def test_open_store_selects_postgres(self):
+        store = open_store(PG_TEST_URL, Path("unused.sqlite3"))
+        self.addCleanup(store.close)
+        self.assertIsInstance(store, PostgresResponseStore)
 
 
 if __name__ == "__main__":

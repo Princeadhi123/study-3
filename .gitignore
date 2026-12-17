@@ -85,7 +85,9 @@ learning path maths/kt_phase2_inference/*.out
 learning path maths/kt_phase2_inference/*.err
 
 # Phase 3 prototype sessions may contain submitted answers and private scoring
-learning path maths/kt_phase3_feedback/artifacts/
+learning path maths/kt_phase3_feedback/artifacts/*
+# Exception: the educator review packet is deployed to Streamlit Cloud.
+!learning path maths/kt_phase3_feedback/artifacts/stage2_educator_packet_v7.json
 # Local debug output captured during manual testing; not source
 learning path maths/kt_phase3_feedback/dbg.log
 
@@ -107,3 +109,6 @@ Thumbs.db
 # Phase 3 recovery: local-only config and one-time recovery script (data stays in gitignored artifacts/)
 learning path maths/kt_phase3_feedback/.devin/
 learning path maths/kt_phase3_feedback/recover_phase3_artifacts.py
+
+# Streamlit secrets (database URL, reviewer access codes)
+**/.streamlit/secrets.toml

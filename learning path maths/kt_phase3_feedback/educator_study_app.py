@@ -1,16 +1,24 @@
 """Private read-only reviewer app for the Stage 2 educator study.
 
-Run locally only: streamlit run educator_study_app.py
-The app renders saved draft feedback from a generated packet, stores rubric
-responses in a local SQLite database outside the git checkout, and makes no
-network calls.
+Run: streamlit run educator_study_app.py
+The app renders saved draft feedback from a generated packet and stores
+rubric responses.
+
+* Local mode (no secrets configured): reviewers pick their name from a list
+  and responses go to a SQLite file outside the git checkout. No network
+  calls.
+* Hosted mode (Streamlit Community Cloud): ``.streamlit/secrets.toml`` (or
+  the Cloud "Secrets" box) supplies ``database_url`` (Supabase Postgres),
+  ``[reviewer_codes]`` (one access code per reviewer) and ``admins``
+  (reviewers who may download everyone's responses). See
+  HOSTED_DEPLOYMENT.md.
 """
 
 import hashlib
+import hmac
 import json
 import os
 import re
-import sqlite3
 from html import escape
 from pathlib import Path
 
@@ -53,7 +61,15 @@ from educator_study_rubric import (
     validate_answers,
     validate_graph_answers,
 )
-from educator_study_store import DB_ENV, DEFAULT_DB, ResponseStore, side_order
+from educator_study_store import (
+    DATABASE_URL_ENV,
+    DB_ENV,
+    DEFAULT_DB,
+    STORE_ERRORS,
+    ResponseStore,
+    open_store,
+    side_order,
+)
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_PACKET = HERE / "artifacts" / "stage2_educator_packet_v7.json"
@@ -347,7 +363,7 @@ def _save_answers(store: ResponseStore, packet_id: str, reviewer_code: str,
     try:
         store.save(packet_id, reviewer_code, case["id"], case["priority"],
                    updated)
-    except (OSError, sqlite3.Error) as exc:
+    except STORE_ERRORS as exc:
         st.error(f"Could not save your responses: {exc}")
         return
     st.rerun()
@@ -720,10 +736,92 @@ def _render_graph_review(graph_review: dict, store: ResponseStore,
             return
         try:
             store.save(packet_id, reviewer_code, GRAPH_CASE_ID, 0, updated)
-        except (OSError, sqlite3.Error) as exc:
+        except STORE_ERRORS as exc:
             st.error(f"Could not save your responses: {exc}")
             return
         st.rerun()
+
+
+def _secrets() -> dict:
+    """Streamlit secrets as a plain dict; empty when none are configured."""
+    try:
+        return st.secrets.to_dict()
+    except FileNotFoundError:  # no secrets.toml: local mode
+        return {}
+
+
+def _access_codes(secrets: dict) -> dict[str, str]:
+    """Reviewer name -> access code from ``[reviewer_codes]`` in secrets.
+
+    Names must be exact REVIEWERS entries because draft order is
+    counterbalanced by name; a typo would silently change it.
+    """
+    codes = secrets.get("reviewer_codes") or {}
+    unknown = sorted(set(codes) - set(REVIEWERS))
+    if unknown:
+        raise ValueError(
+            f"[reviewer_codes] has unknown names {unknown}; "
+            f"use exactly {list(REVIEWERS)}")
+    return {name: str(value).strip() for name, value in codes.items()
+            if str(value).strip()}
+
+
+def _match_code(codes: dict[str, str], entered: str) -> str | None:
+    entered_bytes = entered.strip().encode("utf-8")
+    match = None
+    for name, value in codes.items():
+        # Compare against every code so timing does not reveal matches.
+        if hmac.compare_digest(value.encode("utf-8"), entered_bytes):
+            match = name
+    return match
+
+
+def _sign_in(codes: dict[str, str]) -> str:
+    """Access-code sign-in; returns the reviewer name or '' if signed out."""
+    name = st.session_state.get("signed_in_reviewer", "")
+    if name in codes:
+        st.sidebar.markdown(f"Signed in as **{_esc(name)}**")
+        if st.sidebar.button("Sign out"):
+            st.session_state.pop("signed_in_reviewer", None)
+            st.rerun()
+        return name
+    with st.sidebar.form("sign_in"):
+        entered = st.text_input("Your access code", type="password")
+        submitted = st.form_submit_button("Sign in")
+    if submitted:
+        match = _match_code(codes, entered) if entered.strip() else None
+        if match:
+            st.session_state["signed_in_reviewer"] = match
+            st.rerun()
+        st.sidebar.error("That access code was not recognised.")
+    return ""
+
+
+@st.cache_resource(show_spinner=False)
+def _cached_store(database_url: str, sqlite_path: str):
+    return open_store(database_url or None, Path(sqlite_path))
+
+
+def _researcher_export(store, packet: dict) -> None:
+    all_rows = store.load_all(packet["packet_id"])
+    export = {
+        "packet_id": packet["packet_id"],
+        "protocol": packet["protocol"],
+        "reviewers": {
+            reviewer: sorted(rows.values(), key=lambda row: row["priority"])
+            for reviewer, rows in sorted(all_rows.items())
+        },
+    }
+    with st.sidebar.expander("Researcher export"):
+        for reviewer, rows in export["reviewers"].items():
+            st.text(f"{reviewer}: {len(rows)} saved")
+        st.download_button(
+            "Download all reviewers' responses",
+            data=json.dumps(export, indent=2, ensure_ascii=False),
+            file_name=f"{packet['packet_id'][:12]}_all_responses.json",
+            mime="application/json",
+            on_click="ignore",
+        )
 
 
 def main() -> None:
@@ -744,30 +842,48 @@ def main() -> None:
               for case in cases}
     titles["Graph"] = "Content graph review (once per reviewer)"
 
-    st.sidebar.selectbox(
-        "Reviewer",
-        options=REVIEWERS,
-        index=None,
-        placeholder="Select reviewer",
-        key="reviewer_name",
-    )
-    code = (st.session_state.get("reviewer_name") or "").strip()
-    st.sidebar.caption(
-        "Progress is stored under the selected name. To resume later, "
-        "select the same name; press Save responses and keep progress before leaving a case.")
+    secrets = _secrets()
+    try:
+        codes = _access_codes(secrets)
+    except ValueError as exc:
+        st.error(f"Reviewer sign-in is misconfigured: {exc}")
+        st.stop()
+        return
+    if codes:
+        code = _sign_in(codes)
+        st.sidebar.caption(
+            "Progress is saved online under your name. Sign in with the "
+            "same code on any computer to resume; press Save responses "
+            "and keep progress before leaving a case.")
+        start_hint = "Enter your access code in the sidebar to begin."
+    else:
+        st.sidebar.selectbox(
+            "Reviewer",
+            options=REVIEWERS,
+            index=None,
+            placeholder="Select reviewer",
+            key="reviewer_name",
+        )
+        code = (st.session_state.get("reviewer_name") or "").strip()
+        st.sidebar.caption(
+            "Progress is stored under the selected name. To resume later, "
+            "select the same name; press Save responses and keep progress before leaving a case.")
+        start_hint = "Select your reviewer name in the sidebar to begin."
     with st.expander("How to review", expanded=code not in REVIEWERS):
         for line in INTRO:
             st.markdown(_esc(line))
     if code not in REVIEWERS:
-        st.info("Select your reviewer name in the sidebar to begin.")
+        st.info(start_hint)
         st.stop()
         return
 
+    database_url = (os.environ.get(DATABASE_URL_ENV)
+                    or str(secrets.get("database_url") or ""))
     db_path = Path(os.environ.get(DB_ENV, DEFAULT_DB))
     try:
-        store = ResponseStore(db_path)
+        store = _cached_store(database_url, str(db_path))
         saved = store.load(packet_id, code)
-    except (OSError, ValueError, sqlite3.Error) as exc:
+    except (ValueError, RuntimeError, *STORE_ERRORS) as exc:
         st.error(f"Cannot open the response database: {exc}")
         st.stop()
         return
@@ -839,6 +955,11 @@ def main() -> None:
     )
     st.sidebar.caption("Export includes saved responses for this packet "
                        "and reviewer code only.")
+    if code in (secrets.get("admins") or []):
+        try:
+            _researcher_export(store, packet)
+        except STORE_ERRORS as exc:
+            st.sidebar.error(f"Researcher export failed: {exc}")
 
     tabs = st.tabs(labels, key=tab_key, on_change="rerun")
     for tab, case in zip(tabs, cases + [None]):
