@@ -939,21 +939,25 @@ def main() -> None:
             })
         st.dataframe(index_rows, hide_index=True, width="stretch")
 
-    export = {
-        "packet_id": packet_id,
-        "protocol": packet["protocol"],
-        "reviewer_code": code,
-        "responses": sorted(saved.values(), key=lambda row: row["priority"]),
-    }
-    st.sidebar.download_button(
-        "Download responses JSON",
-        data=json.dumps(export, indent=2, ensure_ascii=False),
-        file_name=f"{packet_id[:12]}_{code}_responses.json",
-        mime="application/json",
-        on_click="ignore",
-    )
-    st.sidebar.caption("Export includes saved responses for this packet "
-                       "and reviewer code only.")
+    if not codes:
+        # Offline (zip) mode only: reviewers email this file back. Hosted
+        # responses are already in the database, so no export is needed.
+        export = {
+            "packet_id": packet_id,
+            "protocol": packet["protocol"],
+            "reviewer_code": code,
+            "responses": sorted(saved.values(),
+                                key=lambda row: row["priority"]),
+        }
+        st.sidebar.download_button(
+            "Download responses JSON",
+            data=json.dumps(export, indent=2, ensure_ascii=False),
+            file_name=f"{packet_id[:12]}_{code}_responses.json",
+            mime="application/json",
+            on_click="ignore",
+        )
+        st.sidebar.caption("Export includes saved responses for this packet "
+                           "and reviewer code only.")
     if code in (secrets.get("admins") or []):
         try:
             _researcher_export(store, packet)

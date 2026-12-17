@@ -42,9 +42,8 @@ optional. You can spread the review over several sittings.
 
 ## When you are done
 
-Just let the researcher know. Your saved answers are already with them.
-(The sidebar's **Download responses JSON** button gives you your own copy if
-you want one.)
+Just let the researcher know. Your saved answers are already with them;
+there is nothing to download or send.
 
 ## Confidentiality
 
