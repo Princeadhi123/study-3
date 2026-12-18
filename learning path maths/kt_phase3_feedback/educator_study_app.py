@@ -202,20 +202,22 @@ def _render_pool_item(candidate: dict, selected: bool) -> None:
                    "(highlighted; learners do not see it)")
 
 
-def _render_kt_item(row: dict, estimate, selected: bool) -> None:
+def _render_kt_item(row: dict, estimate, selected: bool,
+                    show_estimate: bool = True) -> None:
     """Compact candidate card for the worked-item comparison."""
     with st.container(border=True):
-        top = st.columns((3.1, 1.35, 1.2))
+        top = st.columns((3.1, 1.35, 1.2) if show_estimate else (3.1, 1.2))
         with top[0]:
             if selected:
                 st.markdown("**KT selection**")
                 st.caption(f"Item {row.get('position')}")
             else:
                 st.markdown(f"**Alternative — item {_esc(row.get('position'))}**")
-        with top[1]:
-            st.metric("KT estimate",
-                      _fmt_estimate(estimate) if estimate is not None else "—")
-        with top[2]:
+        if show_estimate:
+            with top[1]:
+                st.metric("KT estimate",
+                          _fmt_estimate(estimate) if estimate is not None else "—")
+        with top[-1]:
             st.metric("Selected", row.get("selected"))
         st.markdown(f"**{_esc(row.get('prompt') or '')}**")
         _render_item_options(row)
@@ -387,7 +389,8 @@ def _field_widget(ns: str, answer_key: str, field, saved_answers: dict) -> None:
         st.text_area(field.label, help=field.help, max_chars=3000, key=key)
 
 
-def _render_kt_review(case: dict, ns: str, saved_answers: dict) -> None:
+def _render_kt_review(case: dict, ns: str, saved_answers: dict,
+                      show_estimates: bool = True) -> None:
     entries = case.get("kt") or []
     if not entries:
         st.caption("No worked example was selected for this case.")
@@ -405,7 +408,8 @@ def _render_kt_review(case: dict, ns: str, saved_answers: dict) -> None:
             (c for c in candidates if c["position"] == selected), None)
         if selected_row is not None:
             _render_kt_item(selected_row,
-                            (selected_candidate or {}).get("probability"), True)
+                            (selected_candidate or {}).get("probability"), True,
+                            show_estimates)
         alternative_candidates = [c for c in candidates if c["position"] != selected]
         if alternative_candidates:
             st.caption("Alternatives")
@@ -415,7 +419,8 @@ def _render_kt_review(case: dict, ns: str, saved_answers: dict) -> None:
                     with column:
                         row = by_position.get(candidate["position"])
                         if row is not None:
-                            _render_kt_item(row, candidate.get("probability"), False)
+                            _render_kt_item(row, candidate.get("probability"),
+                                            False, show_estimates)
         answer_key = kt_choice_key(entry)
         key = f"{ns}::{answer_key}"
         alternatives = sorted(c["position"] for c in candidates
@@ -584,7 +589,8 @@ def _collect_answers(ns: str, case: dict) -> dict:
 
 
 
-def _render_form(case: dict, ns: str, saved_answers: dict, order) -> bool:
+def _render_form(case: dict, ns: str, saved_answers: dict, order,
+                 show_estimates: bool = True) -> bool:
     with st.form(key=f"form::{ns}"):
         st.caption(SECTION_TEXT["end"])
         st.info("Partial progress is allowed. Press **Save responses and keep "
@@ -608,7 +614,7 @@ def _render_form(case: dict, ns: str, saved_answers: dict, order) -> bool:
             _field_widget(ns, f"pair.{field.id}", field, saved_answers)
         _render_card_comparison(case, ns, saved_answers, order)
         _render_practice_review(case, ns, saved_answers)
-        _render_kt_review(case, ns, saved_answers)
+        _render_kt_review(case, ns, saved_answers, show_estimates)
         note_key = f"{ns}::note"
         saved_note = saved_answers.get("note")
         if note_key not in st.session_state and saved_note:
@@ -621,7 +627,8 @@ def _render_form(case: dict, ns: str, saved_answers: dict, order) -> bool:
 
 
 def _render_case(case: dict, store: ResponseStore, packet_id: str,
-                 reviewer_code: str, saved: dict) -> None:
+                 reviewer_code: str, saved: dict,
+                 show_estimates: bool = True) -> None:
     ns = f"{packet_id}::{reviewer_code}::{case['id']}"
     payload = saved.get(case["id"])
     if payload is None:
@@ -637,7 +644,7 @@ def _render_case(case: dict, store: ResponseStore, packet_id: str,
     _render_assessment_results(case)
     order = side_order(reviewer_code, case["priority"])
     answers = payload["answers"] if payload else {}
-    if _render_form(case, ns, answers, order):
+    if _render_form(case, ns, answers, order, show_estimates):
         updated = _collect_answers(ns, case)
         if updated:
             _save_answers(store, packet_id, reviewer_code, case, updated)
@@ -964,6 +971,9 @@ def main() -> None:
         except STORE_ERRORS as exc:
             st.sidebar.error(f"Researcher export failed: {exc}")
 
+    # Reviewers listed in the hide_kt_estimates secret do not see the KT
+    # estimate numbers in the worked-example selection (practice unchanged).
+    show_kt_estimates = code not in (secrets.get("hide_kt_estimates") or [])
     tabs = st.tabs(labels, key=tab_key, on_change="rerun")
     for tab, case in zip(tabs, cases + [None]):
         if tab.open:
@@ -972,7 +982,8 @@ def main() -> None:
                     _render_graph_review(packet["graph_review"], store,
                                          packet_id, code, graph_payload)
                 else:
-                    _render_case(case, store, packet_id, code, saved)
+                    _render_case(case, store, packet_id, code, saved,
+                                 show_kt_estimates)
 
 
 main()
