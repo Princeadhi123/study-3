@@ -81,9 +81,10 @@ ANSWER_FIELD_KEYS = (
     + [f"pair.{field.id}" for field in PAIR_FIELDS]
 )
 
-# Reviewers who do not see KT estimate numbers in the worked-example
-# selection. The hide_kt_estimates secret overrides this default.
-HIDE_KT_ESTIMATES_DEFAULT = ("Jo",)
+# KT estimate numbers are hidden in the worked-example selection for every
+# reviewer (they can bias keep-or-replace). Practice estimates stay visible
+# because that question judges the 0.40-0.80 band policy itself.
+SHOW_WORKED_EXAMPLE_ESTIMATES = False
 
 _MD_SPECIALS = re.compile(r"([\\`*_{}\[\]()#+.!|<>~-])")
 
@@ -977,12 +978,7 @@ def main() -> None:
         except STORE_ERRORS as exc:
             st.sidebar.error(f"Researcher export failed: {exc}")
 
-    # Reviewers listed in the hide_kt_estimates secret do not see the KT
-    # estimate numbers in the worked-example selection (practice unchanged).
-    hidden_for = secrets.get("hide_kt_estimates", HIDE_KT_ESTIMATES_DEFAULT)
-    if isinstance(hidden_for, str):
-        hidden_for = [hidden_for]
-    show_kt_estimates = code not in {str(name).strip() for name in hidden_for}
+    show_kt_estimates = SHOW_WORKED_EXAMPLE_ESTIMATES
     tabs = st.tabs(labels, key=tab_key, on_change="rerun")
     for tab, case in zip(tabs, cases + [None]):
         if tab.open:
