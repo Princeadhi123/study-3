@@ -87,6 +87,16 @@ ANSWER_FIELD_KEYS = (
 # because that question judges the 0.40-0.80 band policy itself.
 SHOW_WORKED_EXAMPLE_ESTIMATES = False
 
+_TAB_WRAP_CSS = """<style>
+.stTabs [data-baseweb="tab-list"] {
+    flex-wrap: wrap; overflow-x: visible; row-gap: 0.25rem;
+}
+.stTabs [data-baseweb="tab-highlight"] { display: none; }
+.stTabs [data-baseweb="tab"][aria-selected="true"] {
+    box-shadow: inset 0 -2px 0 currentColor;
+}
+</style>"""
+
 _MD_SPECIALS = re.compile(r"([\\`*_{}\[\]()#+.!|<>~-])")
 
 
@@ -982,6 +992,10 @@ def main() -> None:
             st.sidebar.error(f"Researcher export failed: {exc}")
 
     show_kt_estimates = SHOW_WORKED_EXAMPLE_ESTIMATES
+    # Wrap the case tabs onto several rows so all 54 cases and the Graph
+    # tab stay visible; the sliding underline cannot follow wrapped rows,
+    # so the selected tab is underlined directly instead.
+    st.markdown(_TAB_WRAP_CSS, unsafe_allow_html=True)
     tabs = st.tabs(labels, key=tab_key, on_change="rerun")
     for tab, case in zip(tabs, cases + [None]):
         if tab.open:
