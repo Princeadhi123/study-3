@@ -22,6 +22,7 @@ import re
 from html import escape
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 import educator_study_rubric as rubric_module
@@ -324,7 +325,9 @@ def _render_assessment_results(case: dict) -> None:
             "Result": f"{row.get('correct')} of {row.get('out_of')} correct",
             "What this topic covers": row.get("description"),
         } for row in rows]
-        st.table(table_rows, border="horizontal", width="stretch")
+        # Topic names as row labels, as in the main app (no 0-based index).
+        st.table(pd.DataFrame(table_rows).set_index("Topic"),
+                 border="horizontal", width="stretch")
 
 
 def _render_evidence(case: dict, ns: str) -> None:
