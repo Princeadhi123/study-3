@@ -81,6 +81,10 @@ ANSWER_FIELD_KEYS = (
     + [f"pair.{field.id}" for field in PAIR_FIELDS]
 )
 
+# Reviewers who do not see KT estimate numbers in the worked-example
+# selection. The hide_kt_estimates secret overrides this default.
+HIDE_KT_ESTIMATES_DEFAULT = ("Jo",)
+
 _MD_SPECIALS = re.compile(r"([\\`*_{}\[\]()#+.!|<>~-])")
 
 
@@ -397,6 +401,8 @@ def _render_kt_review(case: dict, ns: str, saved_answers: dict,
         return
     st.subheader("Worked-example selection")
     st.caption(SECTION_TEXT["kt"])
+    if not show_estimates:
+        st.caption("KT estimate numbers are not shown in this section.")
     by_position = {row["position"]: row for row in case["responses"]}
     for entry in entries:
         st.markdown(f"**{_esc(entry.get('subtopic'))}**")
@@ -973,7 +979,10 @@ def main() -> None:
 
     # Reviewers listed in the hide_kt_estimates secret do not see the KT
     # estimate numbers in the worked-example selection (practice unchanged).
-    show_kt_estimates = code not in (secrets.get("hide_kt_estimates") or [])
+    hidden_for = secrets.get("hide_kt_estimates", HIDE_KT_ESTIMATES_DEFAULT)
+    if isinstance(hidden_for, str):
+        hidden_for = [hidden_for]
+    show_kt_estimates = code not in {str(name).strip() for name in hidden_for}
     tabs = st.tabs(labels, key=tab_key, on_change="rerun")
     for tab, case in zip(tabs, cases + [None]):
         if tab.open:
