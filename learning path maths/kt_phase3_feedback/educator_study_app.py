@@ -88,6 +88,7 @@ ANSWER_FIELD_KEYS = (
 SHOW_WORKED_EXAMPLE_ESTIMATES = False
 
 _TAB_WRAP_CSS = """<style>
+[data-testid="stMain"] { scrollbar-gutter: stable; }
 .stTabs [data-baseweb="tab-list"] {
     flex-wrap: wrap; overflow-x: visible; row-gap: 0.25rem;
 }
@@ -994,7 +995,8 @@ def main() -> None:
     show_kt_estimates = SHOW_WORKED_EXAMPLE_ESTIMATES
     # Wrap the case tabs onto several rows so all 54 cases and the Graph
     # tab stay visible; the sliding underline cannot follow wrapped rows,
-    # so the selected tab is underlined directly instead.
+    # so the selected tab is underlined directly instead. A stable scrollbar
+    # gutter stops tabs jumping rows when the page height changes on rerun.
     st.markdown(_TAB_WRAP_CSS, unsafe_allow_html=True)
     tabs = st.tabs(labels, key=tab_key, on_change="rerun")
     for tab, case in zip(tabs, cases + [None]):
