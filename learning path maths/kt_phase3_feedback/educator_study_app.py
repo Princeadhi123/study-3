@@ -81,6 +81,15 @@ ANSWER_FIELD_KEYS = (
     + [f"pair.{field.id}" for field in PAIR_FIELDS]
 )
 
+# Blind re-rating of the worked-example choice (KT estimates hidden). Saved
+# under case id RERATE_PREFIX + case id, so original answers are untouched.
+RERATE_PREFIX = "rerate::"
+RERATE_KT_TEXT = (
+    "Knowledge Tracing estimates are hidden in this re-rating. For each focus, "
+    "would you keep the system's item or use another? Only items with a "
+    "checked solution are listed. The recorded response does not reveal the "
+    "learner's reasoning.")
+
 _MD_SPECIALS = re.compile(r"([\\`*_{}\[\]()#+.!|<>~-])")
 
 
@@ -202,20 +211,22 @@ def _render_pool_item(candidate: dict, selected: bool) -> None:
                    "(highlighted; learners do not see it)")
 
 
-def _render_kt_item(row: dict, estimate, selected: bool) -> None:
+def _render_kt_item(row: dict, estimate, selected: bool,
+                    show_estimate: bool = True) -> None:
     """Compact candidate card for the worked-item comparison."""
     with st.container(border=True):
-        top = st.columns((3.1, 1.35, 1.2))
+        top = st.columns((3.1, 1.35, 1.2) if show_estimate else (3.1, 1.2))
         with top[0]:
             if selected:
                 st.markdown("**KT selection**")
                 st.caption(f"Item {row.get('position')}")
             else:
                 st.markdown(f"**Alternative — item {_esc(row.get('position'))}**")
-        with top[1]:
-            st.metric("KT estimate",
-                      _fmt_estimate(estimate) if estimate is not None else "—")
-        with top[2]:
+        if show_estimate:
+            with top[1]:
+                st.metric("KT estimate",
+                          _fmt_estimate(estimate) if estimate is not None else "—")
+        with top[-1]:
             st.metric("Selected", row.get("selected"))
         st.markdown(f"**{_esc(row.get('prompt') or '')}**")
         _render_item_options(row)
@@ -387,13 +398,22 @@ def _field_widget(ns: str, answer_key: str, field, saved_answers: dict) -> None:
         st.text_area(field.label, help=field.help, max_chars=3000, key=key)
 
 
-def _render_kt_review(case: dict, ns: str, saved_answers: dict) -> None:
+def _kt_choice_options(entry: dict) -> list[str]:
+    selected = entry.get("selected_position")
+    alternatives = sorted(c["position"] for c in entry.get("candidates") or []
+                          if c["position"] != selected)
+    options = [str(selected)] if selected is not None else []
+    return options + [str(p) for p in alternatives] + ["none", "defer"]
+
+
+def _render_kt_review(case: dict, ns: str, saved_answers: dict,
+                      show_estimates: bool = True) -> None:
     entries = case.get("kt") or []
     if not entries:
         st.caption("No worked example was selected for this case.")
         return
     st.subheader("Worked-example selection")
-    st.caption(SECTION_TEXT["kt"])
+    st.caption(SECTION_TEXT["kt"] if show_estimates else RERATE_KT_TEXT)
     by_position = {row["position"]: row for row in case["responses"]}
     for entry in entries:
         st.markdown(f"**{_esc(entry.get('subtopic'))}**")
@@ -405,7 +425,8 @@ def _render_kt_review(case: dict, ns: str, saved_answers: dict) -> None:
             (c for c in candidates if c["position"] == selected), None)
         if selected_row is not None:
             _render_kt_item(selected_row,
-                            (selected_candidate or {}).get("probability"), True)
+                            (selected_candidate or {}).get("probability"), True,
+                            show_estimates)
         alternative_candidates = [c for c in candidates if c["position"] != selected]
         if alternative_candidates:
             st.caption("Alternatives")
@@ -415,13 +436,13 @@ def _render_kt_review(case: dict, ns: str, saved_answers: dict) -> None:
                     with column:
                         row = by_position.get(candidate["position"])
                         if row is not None:
-                            _render_kt_item(row, candidate.get("probability"), False)
+                            _render_kt_item(row, candidate.get("probability"),
+                                            False, show_estimates)
         answer_key = kt_choice_key(entry)
         key = f"{ns}::{answer_key}"
         alternatives = sorted(c["position"] for c in candidates
                               if c["position"] != selected)
-        options = ([str(selected)] if selected is not None else [])
-        options += [str(p) for p in alternatives] + ["none", "defer"]
+        options = _kt_choice_options(entry)
         saved = saved_answers.get(answer_key)
         if key not in st.session_state and saved in options:
             st.session_state[key] = saved
@@ -823,6 +844,81 @@ def _researcher_export(store, packet: dict) -> None:
         )
 
 
+def _render_rerate(packet: dict, store, reviewer_code: str,
+                   saved: dict) -> None:
+    """Worked-example choice only, estimates hidden, for cases already done."""
+    packet_id = packet["packet_id"]
+    cases = [case for case in sorted(packet["cases"],
+                                     key=lambda c: c["priority"])
+             if saved.get(case["id"]) and case.get("kt")]
+    st.header("Worked-example re-rating (estimates hidden)")
+    st.markdown(
+        "For each case below, answer only **\"Would you use the same worked "
+        "example?\"**. The Knowledge Tracing estimates are hidden. Please "
+        "decide afresh rather than trying to recall your earlier answer. Your "
+        "original answers are kept unchanged. Press **Save re-rating** on "
+        "each case; the app then moves to the next one.")
+    if not cases:
+        st.info("There are no cases to re-rate.")
+        return
+    done = {case["id"] for case in cases
+            if saved.get(RERATE_PREFIX + case["id"])}
+    st.sidebar.text(f"Re-rated: {len(done)}/{len(cases)} cases")
+    labels = [f"{case['priority']:02d}" for case in cases]
+    by_label = dict(zip(labels, cases))
+    pick_key = f"rerate_pick::{packet_id}::{reviewer_code}"
+    next_key = f"rerate_next::{packet_id}::{reviewer_code}"
+    if st.session_state.get(next_key) in labels:
+        st.session_state[pick_key] = st.session_state.pop(next_key)
+    if st.session_state.get(pick_key) not in labels:
+        st.session_state[pick_key] = next(
+            (label for label in labels if by_label[label]["id"] not in done),
+            labels[0])
+    st.sidebar.selectbox(
+        "Case to re-rate", options=labels, key=pick_key,
+        format_func=lambda value: (
+            f"{value} | {by_label[value].get('label', '')}"
+            + (" \u2713" if by_label[value]["id"] in done else "")))
+    if len(done) == len(cases):
+        st.success("All cases are re-rated. Thank you! You can still revise "
+                   "any case from the sidebar.")
+    case = by_label[st.session_state[pick_key]]
+    rerate_id = RERATE_PREFIX + case["id"]
+    ns = f"{packet_id}::{reviewer_code}::{rerate_id}"
+    payload = saved.get(rerate_id)
+    st.caption(f"Re-rated \u00b7 {payload['saved_at']}" if payload
+               else "Not re-rated yet.")
+    st.markdown(f"### {case['priority']:02d} | {_esc(case.get('label'))}")
+    _render_evidence(case, ns)
+    _render_assessment_results(case)
+    with st.form(key=f"form::{ns}"):
+        _render_kt_review(case, ns, payload["answers"] if payload else {},
+                          show_estimates=False)
+        submitted = st.form_submit_button("Save re-rating")
+    if not submitted:
+        return
+    answers = {}
+    for entry in case["kt"]:
+        value = st.session_state.get(f"{ns}::{kt_choice_key(entry)}")
+        if value in _kt_choice_options(entry):
+            answers[kt_choice_key(entry)] = value
+    if len(answers) != len(case["kt"]):
+        st.warning("Please answer every worked-example question in this "
+                   "case before saving.")
+        return
+    try:
+        store.save(packet_id, reviewer_code, rerate_id, case["priority"],
+                   answers)
+    except STORE_ERRORS as exc:
+        st.error(f"Could not save your re-rating: {exc}")
+        return
+    remaining = [label for label in labels
+                 if by_label[label]["id"] not in done | {case["id"]}]
+    if remaining:
+        st.session_state[next_key] = remaining[0]
+    st.rerun()
+
+
 def main() -> None:
     st.set_page_config(page_title="Educator study review", layout="wide")
     st.title("Study 3 | Educator review")
@@ -885,6 +981,9 @@ def main() -> None:
     except (ValueError, RuntimeError, *STORE_ERRORS) as exc:
         st.error(f"Cannot open the response database: {exc}")
         st.stop()
+        return
+    if code in (secrets.get("rerate_reviewers") or []):
+        _render_rerate(packet, store, code, saved)
         return
     complete = sum(
         1 for case in cases
