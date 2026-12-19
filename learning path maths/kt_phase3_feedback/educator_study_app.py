@@ -195,23 +195,18 @@ def _render_item_options(row: dict, highlight=None, color="#3d9df3") -> None:
 def _render_pool_item(candidate: dict, selected: bool) -> None:
     """Compact card for one practice candidate: keyed answer is highlighted."""
     with st.container(border=True):
-        top = st.columns((3.1, 1.35, 1.6))
-        with top[0]:
-            if selected:
-                st.markdown("**System selection**")
-            else:
-                st.markdown("**Candidate**")
-            if candidate.get("subtopic"):
-                st.caption(_esc(candidate["subtopic"]))
-        with top[1]:
-            st.metric("KT estimate", _fmt_estimate(candidate.get("estimate")))
-        with top[2]:
-            if candidate.get("in_band"):
-                st.markdown("**In band**")
-                st.caption("0.40–0.80 target")
-            else:
-                st.markdown("Outside band")
-                st.caption("excluded by policy")
+        if selected:
+            st.markdown("**System selection**")
+        else:
+            st.markdown("**Candidate**")
+        if candidate.get("subtopic"):
+            st.caption(_esc(candidate["subtopic"]))
+        if candidate.get("in_band"):
+            band = "**In band** — within the 0.40–0.80 target range"
+        else:
+            band = "**Outside band** — excluded by policy"
+        estimate = _fmt_estimate(candidate.get("estimate"))
+        st.markdown(f"KT estimate **{estimate}** · {band}")
         st.markdown(f"**{_esc(candidate.get('prompt') or '')}**")
         _render_item_options(candidate, highlight=candidate.get("key_answer"),
                              color="#34a853")
@@ -223,19 +218,16 @@ def _render_kt_item(row: dict, estimate, selected: bool,
                     show_estimate: bool = True) -> None:
     """Compact candidate card for the worked-item comparison."""
     with st.container(border=True):
-        top = st.columns((3.1, 1.35, 1.2) if show_estimate else (3.1, 1.2))
-        with top[0]:
-            if selected:
-                st.markdown("**KT selection**")
-                st.caption(f"Item {row.get('position')}")
-            else:
-                st.markdown(f"**Alternative — item {_esc(row.get('position'))}**")
+        if selected:
+            st.markdown(f"**KT selection** — item {row.get('position')}")
+        else:
+            st.markdown(f"**Alternative — item {_esc(row.get('position'))}**")
+        facts = []
         if show_estimate:
-            with top[1]:
-                st.metric("KT estimate",
-                          _fmt_estimate(estimate) if estimate is not None else "—")
-        with top[-1]:
-            st.metric("Selected", row.get("selected"))
+            shown = (_fmt_estimate(estimate) if estimate is not None else "—")
+            facts.append(f"KT estimate **{shown}**")
+        facts.append(f"Learner selected: **{_esc(row.get('selected') or '')}**")
+        st.markdown(" · ".join(facts))
         st.markdown(f"**{_esc(row.get('prompt') or '')}**")
         _render_item_options(row)
         st.caption(f"Learner selected: {row.get('selected')} · "
