@@ -192,21 +192,53 @@ def _render_item_options(row: dict, highlight=None, color="#3d9df3") -> None:
     st.html(f"<div>{chips}</div>")
 
 
+def _stat_html(label: str, value) -> str:
+    """Metric-style block: small label over a large value, never cut off."""
+    return ("<div style='flex:0 0 auto;max-width:14rem'>"
+            f"<div style='font-size:0.8rem;opacity:0.7;white-space:nowrap'>"
+            f"{_html_text(label)}</div>"
+            f"<div style='font-size:1.6rem;line-height:1.25'>"
+            f"{_html_text(value)}</div></div>")
+
+
+def _note_html(title: str, note: str, bold: bool) -> str:
+    weight = "600" if bold else "400"
+    return ("<div style='flex:0 0 auto'>"
+            f"<div style='font-weight:{weight};white-space:nowrap'>"
+            f"{_html_text(title)}</div>"
+            f"<div style='font-size:0.875rem;opacity:0.7;white-space:nowrap'>"
+            f"{_html_text(note)}</div></div>")
+
+
+def _render_card_header(title: str, subtitle: str, blocks: list) -> None:
+    """Card header with the title left and metric blocks right.
+
+    st.metric in narrow columns truncated the KT estimate ("0.…"), so the
+    header is a wrapping flex row: when a card is too narrow, the blocks move
+    below the title instead of being cut off or split mid-number.
+    """
+    sub = (f"<div style='font-size:0.875rem;opacity:0.7;margin-top:0.35rem'>"
+           f"{_html_text(subtitle)}</div>" if subtitle else "")
+    st.html(
+        "<div style='display:flex;flex-wrap:wrap;gap:0.5rem 1.5rem;"
+        "align-items:flex-start'>"
+        f"<div style='flex:1 1 9rem;min-width:9rem'>"
+        f"<div style='font-weight:600'>{_html_text(title)}</div>{sub}</div>"
+        + "".join(blocks) + "</div>")
+
+
 def _render_pool_item(candidate: dict, selected: bool) -> None:
     """Compact card for one practice candidate: keyed answer is highlighted."""
     with st.container(border=True):
-        if selected:
-            st.markdown("**System selection**")
-        else:
-            st.markdown("**Candidate**")
-        if candidate.get("subtopic"):
-            st.caption(_esc(candidate["subtopic"]))
         if candidate.get("in_band"):
-            band = "**In band** — within the 0.40–0.80 target range"
+            band = _note_html("In band", "0.40–0.80 target", True)
         else:
-            band = "**Outside band** — excluded by policy"
-        estimate = _fmt_estimate(candidate.get("estimate"))
-        st.markdown(f"KT estimate **{estimate}** · {band}")
+            band = _note_html("Outside band", "excluded by policy", False)
+        _render_card_header(
+            "System selection" if selected else "Candidate",
+            candidate.get("subtopic") or "",
+            [_stat_html("KT estimate",
+                        _fmt_estimate(candidate.get("estimate"))), band])
         st.markdown(f"**{_esc(candidate.get('prompt') or '')}**")
         _render_item_options(candidate, highlight=candidate.get("key_answer"),
                              color="#34a853")
@@ -218,16 +250,18 @@ def _render_kt_item(row: dict, estimate, selected: bool,
                     show_estimate: bool = True) -> None:
     """Compact candidate card for the worked-item comparison."""
     with st.container(border=True):
-        if selected:
-            st.markdown(f"**KT selection** — item {row.get('position')}")
-        else:
-            st.markdown(f"**Alternative — item {_esc(row.get('position'))}**")
-        facts = []
+        blocks = []
         if show_estimate:
-            shown = (_fmt_estimate(estimate) if estimate is not None else "—")
-            facts.append(f"KT estimate **{shown}**")
-        facts.append(f"Learner selected: **{_esc(row.get('selected') or '')}**")
-        st.markdown(" · ".join(facts))
+            blocks.append(_stat_html(
+                "KT estimate",
+                _fmt_estimate(estimate) if estimate is not None else "—"))
+        blocks.append(_stat_html("Selected", row.get("selected") or ""))
+        if selected:
+            _render_card_header("KT selection",
+                                f"Item {row.get('position')}", blocks)
+        else:
+            _render_card_header(
+                f"Alternative — item {row.get('position')}", "", blocks)
         st.markdown(f"**{_esc(row.get('prompt') or '')}**")
         _render_item_options(row)
         st.caption(f"Learner selected: {row.get('selected')} · "
