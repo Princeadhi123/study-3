@@ -112,3 +112,7 @@ learning path maths/kt_phase3_feedback/recover_phase3_artifacts.py
 
 # Streamlit secrets (database URL, reviewer access codes)
 **/.streamlit/secrets.toml
+
+# Stage 2 educator review results: raw judgments, reviewer notes and identifiers
+# (never commit, per kt_phase3_feedback/EDUCATOR_STUDY_STAGE2.md)
+learning path maths/kt_phase3_feedback/educator_review_results/

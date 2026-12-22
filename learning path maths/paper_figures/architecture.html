@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study architecture</title>
+<style>
+  @page { size: 1000px 620px; margin: 0; }
+  :root {
+    --ink: #191919; --ink2: #555555; --surface: #ffffff;
+    --rules: #6f6f6f;  --rules-bg: #f3f3f3;
+    --kt: #257de0;     --kt-bg: #eaf2fc;
+    --llm: #f47230;    --llm-bg: #fdeee6;
+    --human: #00a07f;  --human-bg: #e3f5f0;
+    --data: #b9b9b9;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1000px; height: 620px; background: var(--surface); }
+  body { position: relative; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--ink);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .col-title { position: absolute; top: 15px; font-size: 17px; font-weight: 700; }
+  .col-title span { color: var(--ink2); font-weight: 500; }
+  .panel { position: absolute; top: 46px; height: 532px; border-radius: 10px; background: #f8f8f8; }
+  .box { position: absolute; border-radius: 8px; background: var(--surface); border: 1.5px solid var(--data);
+         border-left-width: 5px; padding: 7px 10px 7px 11px; }
+  .box h3 { font-size: 15.5px; font-weight: 700; line-height: 1.2; }
+  .box p  { font-size: 13.5px; line-height: 1.3; color: var(--ink2); margin-top: 3px; }
+  .box p b { color: var(--ink); font-weight: 650; }
+  .tag { position: absolute; top: 8px; right: 8px; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+         padding: 1px 6px; border-radius: 4px; color: #fff; }
+  .rules { border-color: var(--rules); }                              .rules .tag { background: var(--rules); }
+  .kt    { border-color: var(--kt);    background: var(--kt-bg); }    .kt .tag    { background: var(--kt); }
+  .llm   { border-color: var(--llm);   background: var(--llm-bg); }   .llm .tag   { background: #c9531a; }
+  .human { border-color: var(--human); background: var(--human-bg); } .human .tag { background: #007f65; }
+  .rq    { border-color: #cfcfcf; background: #fff; }
+  .rq h3 .id { font-weight: 800; }
+  .group { position: absolute; border-radius: 10px; border: 1.5px solid var(--human); background: var(--human-bg); }
+  .group h3 { position: absolute; left: 12px; top: 8px; font-size: 15.5px; font-weight: 700; }
+  .group p  { position: absolute; left: 12px; top: 30px; font-size: 13.5px; line-height: 1.3; color: var(--ink2); }
+  .container { position: absolute; border: 1.5px dashed #b0b0b0; border-radius: 10px; background: var(--surface); }
+  .container > h3 { position: absolute; left: 12px; top: 7px; font-size: 15.5px; font-weight: 700; }
+  .container > .foot { position: absolute; left: 10px; right: 10px; bottom: 7px; font-size: 13px; color: var(--ink2); text-align: center; }
+  .legend { position: absolute; left: 16px; top: 590px; display: flex; gap: 22px; font-size: 13px; color: var(--ink2); align-items: center; }
+  .legend i { display: inline-block; width: 22px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid; border-left-width: 5px; }
+  svg { position: absolute; left: 0; top: 0; width: 1000px; height: 620px; overflow: visible; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div class="panel" style="left:12px;  width:242px"></div>
+<div class="panel" style="left:280px; width:356px"></div>
+<div class="panel" style="left:668px; width:324px"></div>
+
+<div class="col-title" style="left:22px">Inputs <span>&amp; setup</span></div>
+<div class="col-title" style="left:290px">Feedback pipeline <span>· per learner record</span></div>
+<div class="col-title" style="left:678px">Evaluation</div>
+
+<!-- ================= inputs & setup ================= -->
+<div class="box" style="left:22px; top:60px; width:222px; height:70px">
+  <h3>Learner record</h3><p>54 scripted cases,<br>40 answers each</p></div>
+
+<div class="box" style="left:22px; top:142px; width:222px; height:70px">
+  <h3>Assessment &amp; graph</h3><p>40 fixed items · 4 topics<br>7 subtopics · support links</p></div>
+
+<div class="box" style="left:22px; top:228px; width:222px; height:70px">
+  <h3>Historical data</h3><p>grades 6–7 mathematics<br>~13.9M learner interactions</p></div>
+
+<div class="box kt" style="left:22px; top:316px; width:222px; height:88px">
+  <h3>KT model (frozen)</h3><p>option-aware transformer;<br>pre-answer P(correct)<br>for each item</p></div>
+
+<div class="box llm" style="left:22px; top:426px; width:222px; height:128px">
+  <h3>Stage 1 · LLM selection</h3>
+  <p>8 candidate LLMs on replays:<br>4 proprietary (Snowflake)<br>4 open-weight (CSC Aitta)</p>
+  <p><b>→ GPT-5.4 frozen</b></p></div>
+
+<!-- ================= feedback pipeline ================= -->
+<div class="box rules" style="left:290px; top:60px; width:336px; height:58px"><span class="tag">RULES</span>
+  <h3>1 · Scoring &amp; evidence</h3><p>correct / total per topic and subtopic</p></div>
+
+<div class="box rules" style="left:290px; top:138px; width:336px; height:58px"><span class="tag">RULES</span>
+  <h3>2 · Review focus</h3><p>1–2 subtopics with observed errors</p></div>
+
+<div class="box kt" style="left:290px; top:216px; width:336px; height:62px"><span class="tag">KT</span>
+  <h3>3 · Worked example</h3><p>missed item with lowest pre-answer estimate</p></div>
+
+<div class="box kt" style="left:290px; top:298px; width:336px; height:62px"><span class="tag">KT</span>
+  <h3>4 · Practice item</h3><p>estimate in [0.40, 0.80], nearest 0.60; else none</p></div>
+
+<div class="container" style="left:290px; top:380px; width:336px; height:112px">
+  <h3>5 · Draft authoring <span style="font-weight:500;color:var(--ink2)">(question-first)</span></h3>
+  <div class="box llm"   style="left:10px;  top:32px; width:152px; height:52px; padding-top:4px"><h3>GPT-5.4</h3><p>LLM-authored draft</p></div>
+  <div class="box rules" style="left:170px; top:32px; width:154px; height:52px; padding-top:4px"><h3>Deterministic</h3><p>template draft</p></div>
+  <div class="foot">think first → hints → worked steps</div>
+</div>
+
+<div class="box human" style="left:290px; top:506px; width:336px; height:50px; padding-top:5px"><span class="tag">HUMAN</span>
+  <h3>6 · Educator approval</h3><p>drafts released only after review</p></div>
+
+<!-- ================= evaluation ================= -->
+<div class="group" style="left:678px; top:56px; width:304px; height:438px">
+  <h3>Stage 2 · Blind educator review</h3>
+  <p>2 mathematics educators · drafts<br>masked as A/B · counterbalanced</p>
+</div>
+
+<div class="box rq" style="left:690px; top:138px; width:282px; height:58px; border-left-color:var(--rules)">
+  <h3><span class="id">RQ4</span> · Content graph</h3><p>subtopic groupings and support links</p></div>
+
+<div class="box rq" style="left:690px; top:216px; width:282px; height:62px; border-left-color:var(--kt)">
+  <h3><span class="id">RQ2</span> · Worked example</h3><p>keep or replace the KT selection</p></div>
+
+<div class="box rq" style="left:690px; top:298px; width:282px; height:62px; border-left-color:var(--kt)">
+  <h3><span class="id">RQ3</span> · Practice selection</h3><p>focus, item choice, difficulty</p></div>
+
+<div class="box rq" style="left:690px; top:380px; width:282px; height:104px; border-left-color:var(--llm)">
+  <h3><span class="id">RQ1</span> · Draft quality</h3>
+  <p>GPT-5.4 vs deterministic:<br>correctness, evidence, usefulness,<br>overall and per worked example</p></div>
+
+<div class="box llm" style="left:678px; top:506px; width:304px; height:66px; padding-top:5px">
+  <h3>LLM-as-a-judge · same questions</h3>
+  <p>Claude Opus 5.5 · Gemini 4 Carbon ·<br>Kimi K3.1 Pro, compared with educators</p></div>
+
+<!-- ================= arrows ================= -->
+<svg viewBox="0 0 1000 620">
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6f6f6f"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#257de0"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47230"/></marker>
+    <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00a07f"/></marker>
+  </defs>
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- pipeline spine -->
+    <path d="M458,118 V136" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M458,196 V214" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M458,278 V296" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M458,360 V378" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M458,492 V504" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <!-- inputs -->
+    <path d="M244,89 H288"  stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M244,167 H288" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M133,298 V314" stroke="#257de0" marker-end="url(#b)"/>
+    <!-- KT model to steps 3 and 4 -->
+    <path d="M244,360 H266 V247 H288" stroke="#257de0" marker-end="url(#b)"/>
+    <path d="M266,329 H288" stroke="#257de0" marker-end="url(#b)"/>
+    <!-- Stage 1 fixes the LLM -->
+    <path d="M244,446 H298" stroke="#f47230" stroke-dasharray="5 4" marker-end="url(#o)"/>
+    <!-- each pipeline output to the question that evaluates it -->
+    <path d="M626,247 H688" stroke="#00a07f" marker-end="url(#h)"/>
+    <path d="M626,329 H688" stroke="#00a07f" marker-end="url(#h)"/>
+    <path d="M626,434 H688" stroke="#00a07f" marker-end="url(#h)"/>
+  </g>
+</svg>
+
+<div class="legend">
+  <span><i style="background:var(--rules-bg);border-color:var(--rules)"></i>Deterministic rules</span>
+  <span><i style="background:var(--kt-bg);border-color:var(--kt)"></i>Knowledge Tracing (KT)</span>
+  <span><i style="background:var(--llm-bg);border-color:var(--llm)"></i>Large language model</span>
+  <span><i style="background:var(--human-bg);border-color:var(--human)"></i>Human educators</span>
+  <span><i style="background:#fff;border-color:var(--data)"></i>Data and inputs</span>
+</div>
+</body>
+</html>
