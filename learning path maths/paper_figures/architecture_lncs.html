@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study architecture (LNCS width)</title>
+<!-- Drawn for 122 mm (LNCS text width): 760 px -> 345.8 pt, so 15.5 px = 7.0 pt, 17 px = 7.7 pt. -->
+<style>
+  @page { size: 760px 494px; margin: 0; }
+  :root {
+    --ink: #191919; --ink2: #4a4a4a; --surface: #ffffff;
+    --rules: #6f6f6f;  --rules-bg: #f3f3f3;
+    --kt: #257de0;     --kt-bg: #eaf2fc;
+    --llm: #f47230;    --llm-bg: #fdeee6;
+    --human: #00a07f;  --human-bg: #e3f5f0;
+    --data: #b9b9b9;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 760px; height: 494px; background: var(--surface); }
+  body { position: relative; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; color: var(--ink);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .col-title { position: absolute; top: 5px; font-size: 17px; font-weight: 700; }
+  .panel { position: absolute; top: 30px; height: 428px; border-radius: 8px; background: #f8f8f8; }
+  .box { position: absolute; border-radius: 6px; background: var(--surface); border: 1.5px solid var(--data);
+         border-left-width: 5px; padding: 5px 7px 5px 8px; }
+  .box h3 { font-size: 17px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+  .box p  { font-size: 15.5px; line-height: 1.22; color: var(--ink2); margin-top: 1px; white-space: nowrap; }
+  .box p b { color: var(--ink); font-weight: 700; }
+  .rules { border-color: var(--rules); }
+  .kt    { border-color: var(--kt);    background: var(--kt-bg); }
+  .llm   { border-color: var(--llm);   background: var(--llm-bg); }
+  .human { border-color: var(--human); background: var(--human-bg); }
+  .rq    { border-color: #cfcfcf; background: #fff; }
+  .group { position: absolute; border-radius: 8px; border: 1.5px solid var(--human); background: var(--human-bg); }
+  .group h3 { position: absolute; left: 9px; top: 5px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+  .group p  { position: absolute; left: 9px; top: 25px; font-size: 15.5px; line-height: 1.22; color: var(--ink2); white-space: nowrap; }
+  .container { position: absolute; border: 1.5px dashed #a8a8a8; border-radius: 8px; background: var(--surface); }
+  .container > h3 { position: absolute; left: 9px; top: 4px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+  .container .box h3 { font-size: 15.5px; }
+  .legend { position: absolute; left: 8px; top: 467px; display: flex; gap: 20px; font-size: 15.5px; color: var(--ink2); align-items: center; white-space: nowrap; }
+  .legend i { display: inline-block; width: 20px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid; border-left-width: 5px; }
+  svg { position: absolute; left: 0; top: 0; width: 760px; height: 494px; overflow: visible; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div class="panel" style="left:6px;   width:216px"></div>
+<div class="panel" style="left:236px; width:272px"></div>
+<div class="panel" style="left:522px; width:232px"></div>
+
+<div class="col-title" style="left:12px">Inputs &amp; setup</div>
+<div class="col-title" style="left:242px">Feedback pipeline</div>
+<div class="col-title" style="left:528px">Evaluation</div>
+
+<!-- ================= inputs & setup ================= -->
+<div class="box" style="left:14px; top:40px; width:200px; height:68px">
+  <h3>Learner records</h3><p>54 scripted cases,<br>40 answers each</p></div>
+
+<div class="box" style="left:14px; top:116px; width:200px; height:68px">
+  <h3>Assessment &amp; graph</h3><p>40 items · 4 topics<br>7 subtopics · 7 links</p></div>
+
+<div class="box kt" style="left:14px; top:194px; width:200px; height:88px">
+  <h3>KT model (frozen)</h3><p>content- &amp; option-aware<br>transformer; P(correct)<br>for each item</p></div>
+
+<div class="box" style="left:14px; top:296px; width:200px; height:68px">
+  <h3>Historical data</h3><p>grades 6–7 mathematics,<br>~13.9M interactions</p></div>
+
+<div class="box llm" style="left:14px; top:376px; width:200px; height:72px">
+  <h3>Stage 1 · LLM choice</h3><p>8 LLMs on 54 cases<br><b>→ GPT-5.4 frozen</b></p></div>
+
+<!-- ================= feedback pipeline ================= -->
+<div class="box rules" style="left:244px; top:40px; width:256px; height:50px">
+  <h3>1 · Scoring &amp; evidence</h3><p>correct / total per subtopic</p></div>
+
+<div class="box rules" style="left:244px; top:104px; width:256px; height:50px">
+  <h3>2 · Review focus</h3><p>1–2 subtopics with errors</p></div>
+
+<div class="box kt" style="left:244px; top:168px; width:256px; height:50px">
+  <h3>3 · Worked example</h3><p>missed item, lowest estimate</p></div>
+
+<div class="box kt" style="left:244px; top:232px; width:256px; height:50px">
+  <h3>4 · Practice item</h3><p>in [0.40, 0.80], nearest 0.60</p></div>
+
+<div class="container" style="left:244px; top:296px; width:256px; height:92px">
+  <h3>5 · Draft authoring</h3>
+  <div class="box llm"   style="left:8px;   top:28px; width:108px; height:54px"><h3>GPT-5.4</h3><p>LLM draft</p></div>
+  <div class="box rules" style="left:122px; top:28px; width:126px; height:54px"><h3>Deterministic</h3><p>template</p></div>
+</div>
+
+<div class="box human" style="left:244px; top:402px; width:256px; height:50px">
+  <h3>6 · Educator approval</h3><p>released only after review</p></div>
+
+<!-- ================= evaluation ================= -->
+<div class="group" style="left:528px; top:36px; width:220px; height:360px">
+  <h3>Stage 2 · Educator review</h3>
+  <p>2 educators · 32 cases<br>first 10 reviewed by both</p>
+</div>
+
+<div class="box rq" style="left:536px; top:104px; width:204px; height:50px; border-left-color:var(--rules)">
+  <h3>RQ4 · Content graph</h3><p>groups and support links</p></div>
+
+<div class="box rq" style="left:536px; top:168px; width:204px; height:50px; border-left-color:var(--kt)">
+  <h3>RQ2 · Worked example</h3><p>keep or replace KT item</p></div>
+
+<div class="box rq" style="left:536px; top:232px; width:204px; height:50px; border-left-color:var(--kt)">
+  <h3>RQ3 · Practice</h3><p>focus, item, difficulty</p></div>
+
+<div class="box rq" style="left:536px; top:296px; width:204px; height:92px; border-left-color:var(--llm)">
+  <h3>RQ1 · Draft quality</h3><p>GPT-5.4 vs deterministic,<br>masked as A/B,<br>counterbalanced</p></div>
+
+<div class="box llm" style="left:528px; top:402px; width:220px; height:50px">
+  <h3>LLM-as-a-judge</h3><p>3 LLMs, same questions</p></div>
+
+<!-- ================= arrows ================= -->
+<svg viewBox="0 0 760 494">
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6f6f6f"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#257de0"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47230"/></marker>
+    <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00a07f"/></marker>
+  </defs>
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- pipeline spine, including step 5 -> step 6 -->
+    <path d="M372,90 V102"  stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M372,154 V166" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M372,218 V230" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M372,282 V294" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M372,388 V400" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <!-- inputs into steps 1 and 2 -->
+    <path d="M214,65 H242"  stroke="#6f6f6f" marker-end="url(#g)"/>
+    <path d="M214,129 H242" stroke="#6f6f6f" marker-end="url(#g)"/>
+    <!-- historical data trains the KT model -->
+    <path d="M114,296 V284" stroke="#257de0" marker-end="url(#b)"/>
+    <!-- KT model into steps 3 and 4 -->
+    <path d="M214,214 H228 V193 H242" stroke="#257de0" marker-end="url(#b)"/>
+    <path d="M214,257 H242" stroke="#257de0" marker-end="url(#b)"/>
+    <!-- Stage 1 fixes the authoring LLM -->
+    <path d="M214,404 H232 V352 H250" stroke="#f47230" stroke-dasharray="5 4" marker-end="url(#o)"/>
+    <!-- each pipeline output to the question that evaluates it -->
+    <path d="M500,129 H534" stroke="#00a07f" marker-end="url(#h)"/>
+    <path d="M500,193 H534" stroke="#00a07f" marker-end="url(#h)"/>
+    <path d="M500,257 H534" stroke="#00a07f" marker-end="url(#h)"/>
+    <path d="M500,342 H534" stroke="#00a07f" marker-end="url(#h)"/>
+  </g>
+</svg>
+
+<div class="legend">
+  <span><i style="background:var(--rules-bg);border-color:var(--rules)"></i>Rules</span>
+  <span><i style="background:var(--kt-bg);border-color:var(--kt)"></i>Knowledge tracing (KT)</span>
+  <span><i style="background:var(--llm-bg);border-color:var(--llm)"></i>Large language model</span>
+  <span><i style="background:var(--human-bg);border-color:var(--human)"></i>Educators</span>
+  <span><i style="background:#fff;border-color:var(--data)"></i>Inputs</span>
+</div>
+</body>
+</html>
