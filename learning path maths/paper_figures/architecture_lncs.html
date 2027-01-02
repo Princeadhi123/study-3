@@ -32,7 +32,7 @@
   .rq    { border-color: #cfcfcf; background: #fff; }
   .group { position: absolute; border-radius: 8px; border: 1.5px solid var(--human); background: var(--human-bg); }
   .group h3 { position: absolute; left: 9px; top: 5px; font-size: 17px; font-weight: 700; white-space: nowrap; }
-  .group p  { position: absolute; left: 9px; top: 25px; font-size: 15.5px; line-height: 1.22; color: var(--ink2); white-space: nowrap; }
+  .group p  { position: absolute; left: 9px; top: 24px; font-size: 15.5px; line-height: 1.14; color: var(--ink2); white-space: nowrap; }
   .container { position: absolute; border: 1.5px dashed #a8a8a8; border-radius: 8px; background: var(--surface); }
   .container > h3 { position: absolute; left: 9px; top: 4px; font-size: 17px; font-weight: 700; white-space: nowrap; }
   .container .box h3 { font-size: 15.5px; }
@@ -59,7 +59,7 @@
   <h3>Assessment &amp; graph</h3><p>40 items · 4 topics<br>7 subtopics · 7 links</p></div>
 
 <div class="box kt" style="left:14px; top:194px; width:200px; height:88px">
-  <h3>KT model (frozen)</h3><p>content- &amp; option-aware<br>transformer; P(correct)<br>for each item</p></div>
+  <h3>KT model (frozen)</h3><p>transformer on item text<br>and chosen answers;<br>P(correct) for each item</p></div>
 
 <div class="box" style="left:14px; top:296px; width:200px; height:68px">
   <h3>Historical data</h3><p>grades 6–7 mathematics,<br>~13.9M interactions</p></div>
@@ -92,10 +92,10 @@
 <!-- ================= evaluation ================= -->
 <div class="group" style="left:528px; top:36px; width:220px; height:360px">
   <h3>Stage 2 · Educator review</h3>
-  <p>2 educators · 32 cases<br>first 10 reviewed by both</p>
+  <p>2 educators · 32 of 54 cases,<br>cases 1–10 reviewed by both</p>
 </div>
 
-<div class="box rq" style="left:536px; top:104px; width:204px; height:50px; border-left-color:var(--rules)">
+<div class="box rq" style="left:536px; top:104px; width:204px; height:50px; border-left-color:var(--data)">
   <h3>RQ4 · Content graph</h3><p>groups and support links</p></div>
 
 <div class="box rq" style="left:536px; top:168px; width:204px; height:50px; border-left-color:var(--kt)">
@@ -135,8 +135,7 @@
     <path d="M214,257 H242" stroke="#257de0" marker-end="url(#b)"/>
     <!-- Stage 1 fixes the authoring LLM -->
     <path d="M214,404 H232 V352 H250" stroke="#f47230" stroke-dasharray="5 4" marker-end="url(#o)"/>
-    <!-- each pipeline output to the question that evaluates it -->
-    <path d="M500,129 H534" stroke="#00a07f" marker-end="url(#h)"/>
+    <!-- each pipeline step to the question that evaluates it (RQ4 evaluates the graph input, so no arrow) -->
     <path d="M500,193 H534" stroke="#00a07f" marker-end="url(#h)"/>
     <path d="M500,257 H534" stroke="#00a07f" marker-end="url(#h)"/>
     <path d="M500,342 H534" stroke="#00a07f" marker-end="url(#h)"/>
